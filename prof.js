@@ -92,7 +92,7 @@
     }).join('') || '<p>Nenhuma dúvida.</p>';
     document.querySelectorAll('#duvs .duv').forEach(function (el) {
       var id = el.getAttribute('data-id'), m = el.querySelector('.msg'), dd = duv.filter(function (x) { return x.id === id; })[0], g = el.querySelector('.gal');
-      if (g) dd.arquivos.forEach(function (pth) { var im = document.createElement('img'); im.alt = 'Print da dúvida'; im.style.cssText = 'width:130px;height:130px;object-fit:cover;border-radius:10px;border:1px solid #E5E7EB;cursor:zoom-in'; g.appendChild(im); API.urlAssinada('prints', pth).then(function (u) { im.src = u; im.addEventListener('click', function () { window.open(u, '_blank'); }); }).catch(function () { im.remove(); }); });
+      if (g) dd.arquivos.forEach(function (pth) { var im = document.createElement('img'); im.alt = 'Print da dúvida'; im.style.cssText = 'width:130px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in'; g.appendChild(im); API.urlAssinada('prints', pth).then(function (u) { im.src = u; im.addEventListener('click', function () { window.open(u, '_blank'); }); }).catch(function () { im.remove(); }); });
       el.querySelector('.rsp').addEventListener('click', function () { var t = el.querySelector('textarea').value.trim(); if (!t) { m.textContent = 'Escreva a resposta.'; return; } API.atualizar('duvidas', id, { resposta: t, respondido_em: new Date().toISOString() }).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
       el.querySelector('.apg').addEventListener('click', function () { if (confirm('Apagar esta dúvida?')) API.apagar('duvidas', id).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
     });

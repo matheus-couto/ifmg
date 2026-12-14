@@ -133,7 +133,11 @@
     if (t.hasAttribute('data-tog')) { var cd = t.parentNode; cd.classList.toggle('aberta'); estado[cd.getAttribute('data-key')] = cd.classList.contains('aberta'); return; }
     if (t.hasAttribute('data-ck')) { alterna(t.getAttribute('data-ck')); return; }
     if (t.hasAttribute('data-abre')) { var a = ativs.filter(function (x) { return x.id === t.getAttribute('data-abre'); })[0]; mostra(a.tipo === 'quiz' ? 'quiz' : a.ref); return; }
-    if (t.hasAttribute('data-arq')) { API.urlAssinada('material', t.getAttribute('data-arq')).then(function (u) { window.open(u, '_blank'); }).catch(function (e) { alert('Não foi possível abrir: ' + e.message); }); }
+    if (t.hasAttribute('data-arq')) {
+      var jan = window.open('', '_blank'); /* abre já no clique, senão o navegador bloqueia o pop-up */
+      if (jan) { try { jan.document.title = 'Abrindo…'; jan.document.body.style.cssText = 'font:16px system-ui;padding:24px'; jan.document.body.textContent = 'Abrindo o arquivo…'; } catch (e) {} }
+      API.urlAssinada('material', t.getAttribute('data-arq')).then(function (u) { if (jan) jan.location.href = u; else window.location.href = u; }).catch(function (e) { if (jan) jan.close(); alert('Não foi possível abrir o arquivo: ' + e.message); });
+    }
   }
   function marca(id, v) {
     if (!!feitas[id] === v) return Promise.resolve();
