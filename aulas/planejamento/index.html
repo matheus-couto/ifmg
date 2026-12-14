@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planejamento adaptado — Design, Produto e Experiência do Usuário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5F6FA; --surface:#FFFFFF; --ink:#1B2340; --muted:#56607D; --line:#DADFEA;
+  --note:#FFE27A; --note-ink:#3A3100;
+  --m1:#C23B63; --m2:#8F5A00; --m3:#15807F; --m4:#6A55E0; --m5:#2D66D1;
+  --focus:#2D66D1;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#11152A; --surface:#1A2038; --ink:#E9ECF6; --muted:#A5ADC8; --line:#2E3654;
+    --note:#E9CC5A; --note-ink:#2A2300;
+    --m1:#F27A9C; --m2:#F0AE4B; --m3:#4CC2C0; --m4:#A597FF; --m5:#79A6F7; --focus:#79A6F7;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#11152A; --surface:#1A2038; --ink:#E9ECF6; --muted:#A5ADC8; --line:#2E3654;
+  --note:#E9CC5A; --note-ink:#2A2300;
+  --m1:#F27A9C; --m2:#F0AE4B; --m3:#4CC2C0; --m4:#A597FF; --m5:#79A6F7; --focus:#79A6F7;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:72px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--body); font-size:17px; line-height:1.6}
+a{color:var(--m5)}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px; border-radius:4px}
+h1,h2,h3,h4{font-family:var(--display); line-height:1.15; margin:0}
+p{margin:0 0 .8em}
+.wrap{max-width:1120px; margin:0 auto; padding:0 20px}
+.skip{position:absolute; left:-999px}
+.skip:focus{left:12px; top:12px; background:var(--surface); padding:8px 12px; z-index:50}
+
+/* nav */
+nav.top{position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex; gap:4px; overflow-x:auto; padding-top:10px; padding-bottom:10px}
+nav.top a{flex:none; text-decoration:none; color:var(--ink); padding:6px 12px; border-radius:999px; font-size:15px}
+nav.top a:hover{background:var(--surface)}
+
+/* hero */
+header.hero{padding:56px 0 40px}
+.hero .course{color:var(--muted); font-size:16px; margin-bottom:10px}
+.hero h1{font-size:clamp(34px,6vw,64px); font-weight:800; letter-spacing:-.02em; max-width:15ch}
+.hero .lead{font-size:19px; color:var(--muted); max-width:62ch; margin-top:18px}
+.facts{display:flex; flex-wrap:wrap; gap:28px; margin:28px 0 36px}
+.facts div{display:flex; flex-direction:column}
+.facts b{font-family:var(--display); font-size:30px; font-weight:700}
+.facts span{color:var(--muted); font-size:14px}
+
+/* timeline strip: the signature element */
+.strip{display:flex; gap:4px; align-items:flex-end}
+.strip a{flex:3 1 0; min-width:0; height:150px; border-radius:8px 8px 3px 3px; text-decoration:none;
+  color:#fff; display:flex; flex-direction:column; justify-content:space-between; padding:8px 6px; position:relative}
+.strip a.short{flex:2 1 0; height:118px}
+.strip a b{font-family:var(--display); font-size:20px; line-height:1}
+.strip a small{font-size:13px; line-height:1; writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; align-self:flex-start}
+.strip a:hover{transform:translateY(-4px)}
+@media (prefers-reduced-motion: no-preference){.strip a{transition:transform .15s}}
+.bg1{background:var(--m1)} .bg2{background:var(--m2)} .bg3{background:var(--m3)} .bg4{background:var(--m4)} .bg5{background:var(--m5)}
+:root[data-theme="dark"] .strip a, .strip a{color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .strip a{color:#10142A}}
+:root[data-theme="dark"] .strip a{color:#10142A}
+.legend{display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:14px; font-size:14px; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+@media (max-width:700px){ .strip{flex-wrap:wrap} .strip a small{display:none} .strip a, .strip a.short{flex:0 0 calc((100% - 32px)/9); height:44px; padding:0; align-items:center; justify-content:center; border-radius:6px} .strip a b{font-size:15px} .facts{gap:16px 24px} .facts b{font-size:24px} }
+
+/* sections */
+section.block{padding:48px 0; border-top:1px solid var(--line)}
+section.block > .wrap > h2{font-size:clamp(28px,4vw,40px); font-weight:700; margin-bottom:8px}
+.intro{color:var(--muted); max-width:66ch; margin-bottom:28px}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:28px}
+.cols h3{font-size:20px; margin-bottom:10px}
+ul.plain{margin:0; padding-left:1.1em}
+ul.plain li{margin-bottom:6px}
+
+.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:15px}
+th,td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-family:var(--display); font-weight:700; font-size:15px}
+tr:last-child td{border-bottom:0}
+.dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:0}
+.d1{background:var(--m1)} .d2{background:var(--m2)} .d3{background:var(--m3)} .d4{background:var(--m4)} .d5{background:var(--m5)}
+.num{font-family:var(--display); font-weight:700; white-space:nowrap}
+
+/* aula */
+.modhead{display:flex; align-items:baseline; gap:14px; margin:44px 0 6px}
+.modhead:first-of-type{margin-top:8px}
+.modhead h3{font-size:24px}
+.modhead span{color:var(--muted); font-size:15px}
+article.aula{background:var(--surface); border:1px solid var(--line); border-left:6px solid var(--mc); border-radius:12px; padding:24px; margin:16px 0 20px}
+.aula-head{display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:start}
+.aula-n{font-family:var(--display); font-weight:800; font-size:52px; line-height:.9; color:var(--mc)}
+.aula-meta{color:var(--muted); font-size:14px}
+.aula h4{font-size:24px; font-weight:700; margin-top:2px}
+.obj{margin:18px 0 6px}
+.obj ul{margin:6px 0 0; padding-left:1.1em}
+
+.tabs{display:flex; gap:6px; margin:18px 0 0; border-bottom:1px solid var(--line); overflow-x:auto}
+.tabs button{font:inherit; font-size:15px; background:none; border:0; color:var(--muted); padding:9px 14px; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-1px; flex:none}
+.tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--mc); font-weight:700}
+.panel{padding-top:18px}
+.panel[hidden]{display:none}
+.panel .ptitle{display:none; font-family:var(--display); font-size:18px; margin:14px 0 8px}
+
+.agenda{display:grid; grid-template-columns:max-content 1fr; gap:0; font-size:15px}
+.agenda div{padding:7px 0; border-bottom:1px dashed var(--line)}
+.agenda .t{font-variant-numeric:tabular-nums; color:var(--muted); padding-right:18px}
+
+.slides{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px}
+.slide{aspect-ratio:16/10; background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:12px 14px 24px; display:flex; flex-direction:column; position:relative}
+.slide .sn{position:absolute; right:10px; bottom:6px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+.slide h5{font-family:var(--display); font-size:16px; margin:0 0 6px; line-height:1.2}
+.slide h5::before{content:""; display:block; width:26px; height:4px; border-radius:2px; background:var(--mc); margin-bottom:8px}
+.slide p{font-size:13px; line-height:1.45; color:var(--muted); margin:0}
+.slide:first-child{background:var(--mc); border-color:var(--mc)}
+.slide:first-child h5, .slide:first-child p, .slide:first-child .sn{color:#fff}
+.slide:first-child h5::before{background:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .slide:first-child :is(h5,p,.sn){color:#10142A} :root:not([data-theme="light"]) .slide:first-child h5::before{background:#10142A}}
+:root[data-theme="dark"] .slide:first-child :is(h5,p,.sn){color:#10142A}
+:root[data-theme="dark"] .slide:first-child h5::before{background:#10142A}
+
+.dyn-meta{display:flex; flex-wrap:wrap; gap:6px 24px; font-size:15px; margin-bottom:12px}
+.dyn-meta b{font-family:var(--display)}
+ol.steps{margin:0; padding-left:1.3em}
+ol.steps li{margin-bottom:8px; padding-left:4px}
+.task h5{font-family:var(--display); font-size:19px; margin:0 0 2px}
+.task .tipo{font-size:14px; color:var(--muted); margin-bottom:10px}
+.task .ent{font-size:15px; border-top:1px dashed var(--line); padding-top:10px; margin-top:6px}
+
+.note{background:var(--note); color:var(--note-ink); padding:12px 16px; border-radius:2px 2px 14px 2px; margin-top:20px; max-width:560px; transform:rotate(-.6deg); box-shadow:0 2px 0 rgba(0,0,0,.08); font-size:15px}
+.note b{font-family:var(--display)}
+
+.cards2{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px}
+.res{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px}
+.res h3{font-size:18px; margin-bottom:4px}
+.res .dur{font-size:13px; color:var(--muted); margin-bottom:6px}
+.res p{font-size:15px; margin:0}
+
+.pesos{display:flex; height:40px; border-radius:8px; overflow:hidden; margin:10px 0 8px; font-size:14px; font-weight:700}
+.pesos div{display:flex; align-items:center; padding:0 12px; color:#fff; white-space:nowrap}
+footer{padding:40px 0 60px; color:var(--muted); font-size:14px; border-top:1px solid var(--line)}
+.themebtn{margin-left:auto; flex:none; font:inherit; font-size:14px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:5px 12px; cursor:pointer}
+.expand{font:inherit; font-size:14px; background:none; border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer}
+
+@media (max-width:600px){
+  body{font-size:16px}
+  article.aula{padding:18px 16px}
+  .aula-n{font-size:40px}
+  .aula h4{font-size:20px}
+  .slide{aspect-ratio:auto}
+}
+body.all-open .panel[hidden]{display:block}
+body.all-open .panel .ptitle{display:block}
+body.all-open .tabs{display:none}
+@media print{
+  nav.top, .tabs, .themebtn, .expand{display:none!important}
+  .panel[hidden]{display:block!important}
+  .panel .ptitle{display:block}
+  article.aula{break-inside:auto; page-break-before:always}
+  body{background:#fff}
+  .note{transform:none}
+}
+.digital{margin-top:14px; padding:10px 14px; border:1px dashed var(--mc); border-radius:8px; font-size:15px}
+.digital b{font-family:var(--display)}
+.planb{margin-top:16px; padding:10px 14px; background:var(--paper); border-radius:8px; font-size:15px}
+.planb b{font-family:var(--display)}
+.twocol{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:6px}
+.twocol > div{background:var(--paper); border-radius:8px; padding:12px 14px}
+.twocol h6{font-family:var(--display); font-size:15px; margin:0 0 4px}
+.twocol p{font-size:15px; margin:0}
+.principles{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; counter-reset:none}
+.principles div{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+.principles h3{font-size:17px; margin-bottom:4px}
+.principles p{font-size:15px; margin:0}
+.alert{background:var(--surface); border:1px solid var(--line); border-left:6px solid var(--m1); border-radius:10px; padding:16px 18px; margin:0 0 28px; max-width:780px}
+.alert h3{font-size:19px; margin-bottom:6px}
+.alert p{font-size:15px; margin:0 0 6px}
+.check{list-style:none; padding:0; margin:0}
+.check li{padding:8px 0 8px 30px; border-bottom:1px dashed var(--line); position:relative}
+.check li::before{content:""; position:absolute; left:2px; top:12px; width:16px; height:16px; border:2px solid var(--muted); border-radius:4px}
+dl.gloss{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:4px 28px; margin:0}
+dl.gloss div{padding:8px 0; border-bottom:1px dashed var(--line)}
+dl.gloss dt{font-family:var(--display); font-weight:700}
+dl.gloss dd{margin:0; font-size:15px; color:var(--muted)}
+.tag{display:inline-block; font-size:13px; background:var(--note); color:var(--note-ink); border-radius:4px; padding:1px 8px; margin-left:6px; vertical-align:2px}
+</style>
+</head>
+<body>
+<a class="skip" href="#aulas">Pular para as aulas</a>
+<nav class="top" aria-label="Seções">
+  <div class="wrap">
+    <a href="#turma">A turma</a>
+    <a href="#visao">Visão geral</a>
+    <a href="#cronograma">Cronograma</a>
+    <a href="#aulas">Aulas</a>
+    <a href="#projeto">Projeto</a>
+    <a href="#avaliacao">Avaliação</a>
+    <a href="#preparacao">Preparação</a>
+    <a href="#glossario">Glossário</a>
+    <a href="#reserva">Extras</a>
+    <a href="#recursos">Recursos</a>
+    <button class="themebtn" id="themebtn" type="button" aria-label="Alternar tema claro ou escuro">Tema</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="course">Curso de Desenvolvimento de Aplicativos Móveis com FlutterFlow</div>
+    <h1>Design, Produto e Experiência do Usuário</h1>
+    <p class="lead">Planejamento para uma turma de 15 a 60 anos, em grande parte de comunidades de baixa renda, com todas as atividades feitas no laboratório de informática, sem papel nem outros materiais.</p>
+    <div class="facts">
+      <div><b>50 h</b><span>carga horária</span></div>
+      <div><b>17</b><span>encontros</span></div>
+      <div><b>15–60</b><span>anos de idade</span></div>
+      <div><b>0</b><span>materiais físicos</span></div>
+    </div>
+    <div class="strip" id="strip" aria-label="Linha do tempo das aulas"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</header>
+
+<section class="block" id="turma">
+  <div class="wrap">
+    <h2>A turma e os princípios da adaptação</h2>
+    <p class="intro">Idades, trajetórias e familiaridade com o computador muito diferentes. As decisões abaixo valem para todas as aulas.</p>
+    <div class="alert">
+      <h3>Atenção: idade mínima para contas do FlutterFlow</h3>
+      <p>Os termos de uso do FlutterFlow pedem que quem cria a conta declare ter mais de 18 anos. Por isso, cada equipe precisa de pelo menos uma pessoa adulta como titular da conta, e os alunos menores trabalham em dupla com ela.</p>
+      <p>O plano gratuito permite 1 editor e 2 projetos por conta, então as equipes trabalham em revezamento em um computador. Confirme as regras com a coordenação antes do curso.</p>
+    </div>
+    <div class="principles" id="principios"></div>
+  </div>
+</section>
+
+<section class="block" id="visao">
+  <div class="wrap">
+    <h2>Visão geral</h2>
+    <p class="intro">A disciplina segue o caminho real de um produto digital, partindo de problemas do bairro. As tarefas pesadas acontecem em sala; fora dela, só missões de observar e conversar.</p>
+    <div class="cols">
+      <div>
+        <h3>Objetivo geral</h3>
+        <p>Capacitar os alunos a identificar problemas reais da sua comunidade, projetar experiências centradas nas pessoas e transformar essas decisões em um esboço funcional de MVP no FlutterFlow, com atenção à acessibilidade e à avaliação contínua.</p>
+        <h3 style="margin-top:22px">Como são as aulas</h3>
+        <p>Cada encontro combina um minuto digital (habilidade básica de computador), conversa com slides curta, dinâmica em equipe e produção no laboratório. Toda dinâmica tem uma versão sem internet.</p>
+      </div>
+      <div>
+        <h3>Distribuição da carga horária</h3>
+        <div class="tablewrap"><table id="modtable"><thead><tr><th>Módulo</th><th>Aulas</th><th>Horas</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <h3 style="margin:34px 0 10px; font-size:20px">Conteúdos da ementa e onde são trabalhados</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Conteúdo</th><th>Aulas</th></tr></thead>
+      <tbody>
+        <tr><td>Levantamento de requisitos e identificação de problemas reais</td><td>1, 2</td></tr>
+        <tr><td>Design Thinking</td><td>3, 4 (aplicado em todo o curso)</td></tr>
+        <tr><td>Jornada do usuário</td><td>5</td></tr>
+        <tr><td>Experiência do usuário</td><td>1, 6</td></tr>
+        <tr><td>Arquitetura de aplicativos móveis</td><td>7</td></tr>
+        <tr><td>Wireframes e prototipação</td><td>8, 10</td></tr>
+        <tr><td>Design de interfaces de usuário</td><td>9</td></tr>
+        <tr><td>Boas práticas de acessibilidade</td><td>11</td></tr>
+        <tr><td>Avaliação de interfaces</td><td>12, 13</td></tr>
+        <tr><td>Integração com APIs (conceitos)</td><td>14</td></tr>
+        <tr><td>Elaboração do esboço de um MVP funcional</td><td>15, 16, 17</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="block" id="cronograma">
+  <div class="wrap">
+    <h2>Cronograma</h2>
+    <p class="intro">A coluna de data fica em branco para você preencher com o calendário da turma.</p>
+    <div class="tablewrap"><table id="crono"><thead><tr><th>Aula</th><th>Data</th><th>Tema</th><th>Minuto digital</th><th>Retorno de entrega</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="block" id="aulas">
+  <div class="wrap">
+    <div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:12px; justify-content:space-between">
+      <h2>Plano de cada aula</h2>
+      <button class="expand" id="expand" type="button" aria-pressed="false">Mostrar tudo aberto</button>
+    </div>
+    <p class="intro">Cada encontro tem objetivos, minuto digital, roteiro com horários (intervalo de 15 minutos), slides, dinâmica com plano B sem internet, produção em sala e missão da semana.</p>
+    <div id="aulaslist"></div>
+  </div>
+</section>
+
+<section class="block" id="projeto">
+  <div class="wrap">
+    <h2>Projeto integrador: um aplicativo para o bairro</h2>
+    <p class="intro">Equipes de 4 pessoas, com idades misturadas, escolhem um problema real da comunidade, conversam com quem vive esse problema e chegam a um esboço funcional de MVP no FlutterFlow, apresentado no Demo Day.</p>
+    <div class="cols">
+      <div>
+        <h3>Regras do projeto</h3>
+        <ul class="plain">
+          <li>Equipes de 4, misturando idades, com pelo menos uma pessoa maior de 18 anos titular da conta do FlutterFlow.</li>
+          <li>O problema precisa ser confirmado em conversas com pelo menos 5 pessoas (somando as da equipe toda).</li>
+          <li>O MVP foca em 1 persona e 1 caminho principal completo.</li>
+          <li>Todas as entregas são slides curtos com apresentação falada; não há relatórios longos.</li>
+          <li>Cada equipe tem uma pasta compartilhada para que quem faltou consiga acompanhar.</li>
+          <li>Papéis em rodízio: quem conduz, quem pesquisa, quem desenha e quem monta.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Temas sugeridos, ligados ao território</h3>
+        <ul class="plain" id="temas"></ul>
+      </div>
+    </div>
+    <h3 style="margin:34px 0 10px; font-size:20px">Entregas</h3>
+    <div class="tablewrap"><table id="entregas"><thead><tr><th>Código</th><th>Entrega</th><th>Retorno na</th><th>Peso</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="block" id="avaliacao">
+  <div class="wrap">
+    <h2>Avaliação</h2>
+    <p class="intro">A participação e a colaboração pesam mais do que em uma turma tradicional, porque ajudar o colega faz parte do aprendizado.</p>
+    <div class="pesos" id="pesos" role="img"></div>
+    <p style="font-size:15px; color:var(--muted)">Produções em sala são avaliadas por conclusão. Missões podem ser relatadas oralmente. Participação inclui presença ativa nas dinâmicas, ajuda a colegas e retorno dado às outras equipes.</p>
+    <h3 style="margin:30px 0 10px; font-size:20px">Critérios do Demo Day (Entrega 6)</h3>
+    <div class="tablewrap"><table id="rubrica"><thead><tr><th>Critério</th><th>Pontos</th><th>O que se espera</th></tr></thead><tbody></tbody></table></div>
+    <h3 style="margin:30px 0 10px; font-size:20px">Níveis de desempenho por critério</h3>
+    <div class="tablewrap"><table id="niveis"><thead><tr><th>Nível</th><th>Faixa</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="block" id="preparacao">
+  <div class="wrap">
+    <h2>Preparação do laboratório</h2>
+    <p class="intro">O que conferir antes da primeira aula e quais ferramentas gratuitas usar, com e sem internet.</p>
+    <div class="cols">
+      <div><h3>Antes do curso começar</h3><ul class="check" id="checklist"></ul></div>
+      <div>
+        <h3>Ferramentas gratuitas</h3>
+        <div class="tablewrap"><table id="ferramentas"><thead><tr><th>Para quê</th><th>Com internet</th><th>Sem internet</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="glossario">
+  <div class="wrap">
+    <h2>Glossário em linguagem simples</h2>
+    <p class="intro">Projete ou compartilhe na pasta da turma. Vale acrescentar palavras que surgirem nas aulas.</p>
+    <dl class="gloss" id="gloss"></dl>
+  </div>
+</section>
+
+<section class="block" id="reserva">
+  <div class="wrap">
+    <h2>Banco de dinâmicas extras</h2>
+    <p class="intro">Nenhuma precisa de material. Servem para aquecer a turma, cobrir sobras de tempo ou substituir algo que não funcionou.</p>
+    <div class="cards2" id="reservalist"></div>
+  </div>
+</section>
+
+<section class="block" id="recursos">
+  <div class="wrap">
+    <h2>Referências</h2>
+    <div class="cols" id="recursoscols"></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Planejamento de 50 horas adaptado para turma intergeracional em laboratório de informática. Confira os limites do plano gratuito e os termos do FlutterFlow antes do início do curso, pois podem mudar.</div></footer>
+
+<script>
+const MODULOS = [
+  { id: 1, nome: "Problema e pessoas", aulas: "1–4" },
+  { id: 2, nome: "Experiência", aulas: "5–6" },
+  { id: 3, nome: "Arquitetura e interface", aulas: "7–10" },
+  { id: 4, nome: "Qualidade e avaliação", aulas: "11–13" },
+  { id: 5, nome: "Produto e MVP", aulas: "14–17" }
+];
+
+const AULAS = [
+{
+  n: 1, mod: 1, h: 3,
+  titulo: "Boas-vindas, primeiros passos no laboratório e o que é experiência do usuário",
+  curto: "Boas-vindas",
+  objetivos: [
+    "Acolher a turma e valorizar a experiência de vida de cada pessoa.",
+    "Garantir que todos consigam entrar no computador, abrir o navegador e acessar a pasta da turma.",
+    "Entender, com exemplos do dia a dia, o que é produto, experiência (UX) e interface (UI).",
+    "Formar equipes com idades misturadas."
+  ],
+  digital: "Ligar e entrar no computador, abrir o navegador, digitar um endereço, criar ou recuperar um e-mail, abrir a pasta da turma. Pessoas maiores de 18 anos criam também a conta gratuita do FlutterFlow.",
+  roteiro: [
+    ["0:00–0:25", "Roda de apresentação: nome, de onde é e um aplicativo que usa (ou que gostaria de saber usar)"],
+    ["0:25–1:10", "Minuto digital estendido: contas, navegador e pasta da turma (duplas de ajuda)"],
+    ["1:10–1:25", "Intervalo"],
+    ["1:25–1:55", "Conversa com slides: o que faz um aplicativo ser bom ou ruim"],
+    ["1:55–2:35", "Dinâmica “Aplicativo que ajuda, aplicativo que atrapalha”"],
+    ["2:35–2:55", "Apresentação do projeto e formação das equipes"],
+    ["2:55–3:00", "Missão da semana"]
+  ],
+  slides: [
+    ["Capa", "Design, Produto e Experiência do Usuário. Nome do professor e forma de contato."],
+    ["Combinados", "Horários, intervalo, uso do celular, respeito às diferentes idades, ninguém fica para trás."],
+    ["Aqui todo mundo sabe alguma coisa", "Quem é mais novo costuma ter facilidade com tecnologia. Quem é mais velho conhece os problemas da vida real. Juntos, fazem aplicativos melhores."],
+    ["O caminho do curso", "Descobrir um problema do bairro → entender as pessoas → desenhar a solução → testar → apresentar um aplicativo simples."],
+    ["Produto, experiência e interface", "Produto: o que resolve e para quem. Experiência (UX): como a pessoa se sente usando do começo ao fim. Interface (UI): as telas, botões e cores."],
+    ["Um exemplo do dia a dia", "Pegar ônibus: a interface é a catraca e o letreiro; a experiência é tudo, da espera no ponto até chegar ao destino."],
+    ["Por que tantos aplicativos são abandonados", "Porque não resolvem um problema de verdade, são confusos ou não pensam em quem tem pouca prática com celular."],
+    ["O que é o FlutterFlow", "Uma ferramenta gratuita (com limites) para montar aplicativos arrastando peças, sem precisar escrever muito código."],
+    ["Regra das contas", "Os termos do FlutterFlow pedem que quem cria a conta tenha mais de 18 anos. Por isso, cada equipe terá pelo menos uma pessoa adulta como titular."],
+    ["Como vamos avaliar", "Projeto em equipe (60%), produções e missões (15%), participação e colaboração (25%)."],
+    ["Missão da semana", "Observar o bairro e trazer 3 situações que dão dor de cabeça nas pessoas."]
+  ],
+  dinamica: {
+    nome: "Aplicativo que ajuda, aplicativo que atrapalha",
+    duracao: "40 min",
+    recursos: "Computadores, projetor (se houver), celulares de quem tiver. Documento compartilhado com duas colunas: ajuda / atrapalha.",
+    passos: [
+      "O professor pergunta: “Qual aplicativo ou site já te deixou com raiva?” e “Qual sempre funciona bem?”. Exemplos comuns: aplicativo do banco, WhatsApp, site do governo, aplicativo de entrega.",
+      "Em duplas de idades diferentes, escolham um de cada e abram a versão para computador (ou usem o celular de quem tiver).",
+      "Tentem fazer uma tarefa simples (ex.: encontrar o telefone de contato) e anotem no documento o que ajudou e o que atrapalhou. Quem preferir fala, e o colega digita.",
+      "Cada dupla conta em voz alta a descoberta mais marcante (1 minuto).",
+      "O professor agrupa as falas em temas: clareza, confiança, rapidez, letra pequena, excesso de informação."
+    ]
+  },
+  planoB: "Sem internet: o professor mostra prints salvos no computador (ou em um pendrive) e a conversa acontece oralmente, com anotações em um arquivo de texto.",
+  tarefa: {
+    titulo: "Caça às dores de cabeça",
+    tipo: "Individual",
+    lab: "Criar a pasta pessoal dentro da pasta da turma e testar o acesso de novo antes de sair.",
+    missao: "Durante a semana, observe sua rua, casa, trabalho, posto de saúde, ônibus ou comércio. Guarde 3 situações que dão trabalho ou raiva nas pessoas. Pode anotar no celular, mandar áudio para si mesmo ou só guardar na memória para contar na próxima aula.",
+    entrega: "Contar na aula 2 (oral)."
+  },
+  dica: "Não pressuponha que todos têm e-mail, celular com internet ou sabem a senha. Reserve tempo para recuperar contas e forme duplas de ajuda desde o primeiro dia."
+},
+{
+  n: 2, mod: 1, h: 3,
+  titulo: "Problemas reais e levantamento de requisitos",
+  curto: "Requisitos",
+  objetivos: [
+    "Separar problema de solução.",
+    "Praticar entrevistas com perguntas abertas.",
+    "Transformar necessidades em requisitos e histórias de usuário, em linguagem simples."
+  ],
+  digital: "Usar o Google Docs (ou LibreOffice Writer) e a digitação por voz para registrar ideias sem precisar digitar tudo.",
+  roteiro: [
+    ["0:00–0:25", "Roda das dores de cabeça (missão da semana)"],
+    ["0:25–0:40", "Minuto digital: digitação por voz"],
+    ["0:40–1:10", "Conversa com slides: problemas, entrevistas e requisitos"],
+    ["1:10–1:25", "Intervalo"],
+    ["1:25–2:10", "Dinâmica “Entrevista em trios”"],
+    ["2:10–2:50", "Produção no laboratório: modelo de histórias de usuário"],
+    ["2:50–3:00", "Escolha do problema de cada equipe e missão"]
+  ],
+  slides: [
+    ["Primeiro o problema", "Antes de pensar no aplicativo, entenda quem sofre, quando acontece e quanto incomoda."],
+    ["Onde encontrar problemas", "Filas, grupos de WhatsApp, cadernos de anotação, reclamações, pequenos negócios do bairro."],
+    ["Como descobrir mais", "Conversar (entrevista), observar, perguntar para várias pessoas e ver como outros já resolvem."],
+    ["Perguntas que funcionam", "“Me conta a última vez que isso aconteceu.” “Como você resolveu?” “O que foi mais difícil?”"],
+    ["Perguntas que enganam", "“Você usaria um aplicativo para isso?” As pessoas costumam dizer sim só para agradar."],
+    ["Os 5 porquês", "Pergunte “por quê?” várias vezes para chegar à causa do problema."],
+    ["O que o aplicativo faz", "Requisitos funcionais. Exemplo: “A pessoa consegue marcar um horário”."],
+    ["Como o aplicativo precisa ser", "Requisitos não funcionais: rápido, seguro, funciona com internet fraca, letra legível, protege dados pessoais (LGPD)."],
+    ["Histórias de usuário", "Como [quem], quero [fazer algo], para [conseguir algo]. Ex.: Como dona de salão, quero ver os horários do dia, para não marcar duas clientes juntas."],
+    ["Roteiro de conversa", "Apresentar-se → pedir permissão → perguntar sobre a última vez → como resolve hoje → o que mais incomoda → agradecer."],
+    ["Cuidados na entrevista", "Explique o motivo, peça permissão, não anote nome completo nem documentos. Com menores de idade, converse na presença de um responsável."],
+    ["Missão", "Conversar com 3 a 5 pessoas que vivem o problema."]
+  ],
+  dinamica: {
+    nome: "Entrevista em trios",
+    duracao: "45 min",
+    recursos: "Roteiro projetado ou aberto no computador. Documento de anotações por trio.",
+    passos: [
+      "Trios de idades diferentes. Papéis: quem pergunta, quem responde e quem anota.",
+      "Quem responde conta uma das suas dores de cabeça. Quem pergunta tem 8 minutos e só pode fazer perguntas abertas.",
+      "Quem anota registra no computador (pode usar digitação por voz baixinho) e marca quando escapou uma pergunta do tipo “você usaria…?”.",
+      "Troquem os papéis até todos passarem pelas três funções.",
+      "No fim, cada trio escolhe um problema e faz os 5 porquês em voz alta."
+    ]
+  },
+  planoB: "Sem internet: anotações no LibreOffice Writer ou no Bloco de Notas, salvas na pasta local do computador e depois copiadas para um pendrive do professor.",
+  tarefa: {
+    titulo: "Conversas com o bairro",
+    tipo: "Equipe",
+    lab: "Preencher no modelo de documento de 5 a 8 histórias de usuário e uma lista de como o aplicativo precisa ser.",
+    missao: "Cada integrante conversa com 1 ou 2 pessoas que vivem o problema escolhido (vizinhos, família, comerciantes), usando o roteiro. Anotar no celular, gravar áudio com permissão ou memorizar os pontos principais.",
+    entrega: "Relato oral no começo da aula 3."
+  },
+  dica: "Algumas pessoas podem ter dificuldade de leitura e escrita. Nunca peça leitura em voz alta sem voluntário, e aceite relatos falados como registro válido."
+},
+{
+  n: 3, mod: 1, h: 3,
+  titulo: "Design Thinking I: entender as pessoas e definir o problema",
+  curto: "Imersão",
+  objetivos: [
+    "Conhecer as etapas do Design Thinking.",
+    "Organizar as descobertas das conversas em um quadro digital de post-its.",
+    "Criar mapa de empatia, persona e a pergunta “Como poderíamos…?”."
+  ],
+  digital: "Usar o Excalidraw (sem cadastro): criar caixas de texto coloridas, mover, agrupar e compartilhar o quadro com a equipe pelo link de colaboração.",
+  roteiro: [
+    ["0:00–0:25", "Equipes registram no computador o que ouviram nas conversas"],
+    ["0:25–0:45", "Minuto digital: Excalidraw em equipe"],
+    ["0:45–1:15", "Conversa com slides: Design Thinking e personas"],
+    ["1:15–1:30", "Intervalo"],
+    ["1:30–2:20", "Dinâmica “Mural digital de descobertas”"],
+    ["2:20–2:55", "Produção: mapa de empatia e persona no modelo"],
+    ["2:55–3:00", "Missão"]
+  ],
+  slides: [
+    ["O que é Design Thinking", "Um jeito de resolver problemas começando pelas pessoas, e não pela tecnologia."],
+    ["As 5 etapas", "Entender (empatia), definir, ter ideias, prototipar e testar. Dá para voltar etapas sempre que precisar."],
+    ["Os dois diamantes", "Primeiro abrimos (ouvir muita gente), depois fechamos (escolher o problema). Depois abrimos de novo (muitas ideias) e fechamos (uma solução)."],
+    ["Organizando o que ouvimos", "Uma ideia por post-it → juntar os parecidos → dar nome ao grupo → descobrir o que isso ensina."],
+    ["Mapa de empatia", "O que a pessoa pensa e sente, ouve, vê, fala e faz. Quais são as dores e o que ela ganharia."],
+    ["Persona", "Um personagem que representa um grupo real de usuários: nome, idade, rotina, objetivos, dificuldades, que celular usa e como usa."],
+    ["Persona sem preconceito", "A persona vem das conversas, não de estereótipos sobre idade, gênero, renda ou lugar onde a pessoa mora."],
+    ["Declaração do problema", "[Persona] precisa de [algo] porque [o que descobrimos]."],
+    ["Como poderíamos…?", "Transforma o problema em pergunta. Ex.: Como poderíamos ajudar a Dona Célia a lembrar dos horários dos remédios?"],
+    ["Missão", "Mostrar a persona para alguém da família e perguntar: “essa pessoa parece real?”."]
+  ],
+  dinamica: {
+    nome: "Mural digital de descobertas",
+    duracao: "50 min",
+    recursos: "Um quadro no Excalidraw por equipe (link de colaboração), modelo com áreas já desenhadas pelo professor.",
+    passos: [
+      "Uma pessoa da equipe abre o modelo e compartilha o link de colaboração com os demais computadores.",
+      "Cada integrante cria post-its (retângulo colorido com texto) com frases curtas do que ouviu. Meta: 20 post-its por equipe. Quem não gosta de digitar dita para o colega.",
+      "Em silêncio por 10 minutos, todos arrastam os post-its para juntar os parecidos.",
+      "A equipe dá um nome a cada grupo usando uma frase (“Perde tempo esperando resposta”).",
+      "Rodízio: as equipes trocam de computador por 5 minutos e deixam uma pergunta no quadro da outra equipe."
+    ]
+  },
+  planoB: "Sem internet: cada equipe usa o LibreOffice Draw ou Impress em um só computador, com caixas de texto coloridas, ou o professor monta o mural no quadro com a fala da turma.",
+  tarefa: {
+    titulo: "Persona e problema definido",
+    tipo: "Equipe",
+    lab: "Finalizar no modelo de slides: mapa de empatia, persona (avatar feito no próprio Excalidraw ou ícone, sem foto de pessoa real), declaração do problema e 2 perguntas “Como poderíamos…?”.",
+    missao: "Mostrar ou descrever a persona para alguém que vive o problema e perguntar se ela parece real. Trazer a resposta.",
+    entrega: "Arquivo na pasta da equipe ao fim da aula + relato oral na aula 4."
+  },
+  dica: "Prepare os modelos antes (quadro do Excalidraw e slides com os campos). Para iniciantes, tela em branco trava; campos para preencher destravam."
+},
+{
+  n: 4, mod: 1, h: 3,
+  titulo: "Design Thinking II: ideias, concorrentes e prioridades",
+  curto: "Ideação",
+  objetivos: [
+    "Gerar muitas ideias com técnicas simples.",
+    "Olhar como outras pessoas e aplicativos já resolvem o problema.",
+    "Escolher o que é mais importante usando votação e a lista MoSCoW."
+  ],
+  digital: "Copiar e colar, tirar print de uma parte da tela (Windows: Win+Shift+S; Linux: tecla Print) e colar em um slide.",
+  roteiro: [
+    ["0:00–0:15", "Relatos da missão e ajustes na persona"],
+    ["0:15–0:30", "Minuto digital: prints e copiar/colar"],
+    ["0:30–1:00", "Conversa com slides: ideias e prioridades"],
+    ["1:00–1:45", "Dinâmica “8 ideias em 8 minutos” + votação"],
+    ["1:45–2:00", "Intervalo"],
+    ["2:00–2:30", "Pesquisa de concorrentes com prints"],
+    ["2:30–2:55", "Matriz impacto × esforço e lista MoSCoW"],
+    ["2:55–3:00", "Orientações da Entrega 1"]
+  ],
+  slides: [
+    ["Muitas ideias primeiro", "Quantidade antes de qualidade. Ideia boa costuma nascer de ideia “boba”."],
+    ["Regras da chuva de ideias", "Sem criticar, aproveitar a ideia do outro, falar uma pessoa por vez, vale desenhar ou escrever."],
+    ["8 ideias em 8 minutos", "Um quadro dividido em 8 partes, uma ideia em cada. Pode ser desenho simples ou só palavras."],
+    ["Quem já resolve isso?", "Outros aplicativos, sites, cadernos, planilhas, grupos de WhatsApp. O que fazem bem? O que falta?"],
+    ["Votação", "Cada pessoa tem 3 votos. Pode dar os três para a mesma ideia."],
+    ["Impacto × esforço", "Ajuda muito e é fácil: faça primeiro. Ajuda muito e é difícil: planeje. Ajuda pouco e é difícil: deixe de lado."],
+    ["Lista MoSCoW", "Tem que ter, deveria ter, poderia ter, não vai ter agora."],
+    ["Entrega 1", "Problema, o que ouvimos, persona, pergunta “Como poderíamos…?”, concorrentes e lista de prioridades. Em slides, com apresentação oral de 3 minutos."]
+  ],
+  dinamica: {
+    nome: "8 ideias em 8 minutos (versão digital)",
+    duracao: "45 min",
+    recursos: "Modelo no Excalidraw ou Google Slides com 8 quadros por pessoa. Figurinhas de estrela para votar.",
+    passos: [
+      "Leiam em voz alta a pergunta “Como poderíamos…?”.",
+      "Cada pessoa preenche seus 8 quadros em 8 minutos: com desenho simples (formas prontas) ou só com palavras. As duas formas valem.",
+      "Rodada de apresentação: 1 minuto por pessoa, sem críticas.",
+      "Votação: cada pessoa coloca 3 estrelas nas ideias de que mais gosta (ou vota levantando a mão).",
+      "As ideias mais votadas vão para a matriz impacto × esforço."
+    ]
+  },
+  planoB: "Sem internet: modelo de 8 quadros no LibreOffice Impress; votação levantando a mão; pesquisa de concorrentes com prints preparados pelo professor.",
+  tarefa: {
+    titulo: "Entrega 1 — O problema",
+    tipo: "Equipe · vale 10%",
+    lab: "Montar até 8 slides no modelo: problema, o que ouvimos (frases reais), persona, pergunta, 2 concorrentes com prints, lista MoSCoW e a ideia escolhida.",
+    missao: "Ensaiar em casa, em voz alta, a apresentação de 3 minutos (cada integrante fala uma parte).",
+    entrega: "Slides na pasta da equipe + apresentação oral no começo da aula 5."
+  },
+  dica: "“Não sei desenhar” é a frase mais comum. Mostre que palavras também valem e que desenho de palito é ótimo."
+},
+{
+  n: 5, mod: 2, h: 3,
+  titulo: "Jornada do usuário e fluxos",
+  curto: "Jornada",
+  objetivos: [
+    "Construir a jornada da persona antes e depois do aplicativo.",
+    "Encontrar os momentos de maior dificuldade.",
+    "Desenhar o caminho de telas para as tarefas principais."
+  ],
+  digital: "Planilha (Google Sheets ou LibreOffice Calc): digitar em células, ajustar colunas, inserir emoji e criar um gráfico de linha.",
+  roteiro: [
+    ["0:00–0:30", "Apresentações rápidas da Entrega 1"],
+    ["0:30–0:45", "Minuto digital: planilha e gráfico"],
+    ["0:45–1:15", "Conversa com slides: jornada e fluxo"],
+    ["1:15–1:30", "Intervalo"],
+    ["1:30–2:15", "Dinâmica “Teatro da jornada” + jornada na planilha"],
+    ["2:15–2:55", "Produção: fluxo de telas no diagrams.net ou Excalidraw"],
+    ["2:55–3:00", "Missão"]
+  ],
+  slides: [
+    ["O que é jornada", "Tudo o que a pessoa vive para conseguir algo, dentro e fora do aplicativo."],
+    ["As partes da jornada", "Etapas, o que a pessoa faz, o que pensa, como se sente, onde isso acontece, o que dificulta e as oportunidades."],
+    ["Hoje e amanhã", "Como é hoje, sem o aplicativo. Como pode ser com o aplicativo."],
+    ["Curva das emoções", "Onde a pessoa se frustra é onde o aplicativo pode ajudar."],
+    ["Exemplo", "Marcar consulta no posto: saber o dia → acordar cedo → pegar fila → descobrir que acabaram as fichas."],
+    ["Fluxo de telas", "O caminho que a pessoa percorre no aplicativo para terminar uma tarefa."],
+    ["Símbolos do fluxo", "Oval: começo e fim. Retângulo: tela. Losango: decisão (sim ou não). Setas: para onde vai."],
+    ["E se der errado?", "E se a senha estiver errada? E se a internet cair? Todo fluxo precisa de um caminho de erro."],
+    ["Missão", "Fazer a tarefa principal hoje, do jeito que as pessoas fazem, e contar como foi."]
+  ],
+  dinamica: {
+    nome: "Teatro da jornada + jornada na planilha",
+    duracao: "45 min",
+    recursos: "Espaço livre na sala (sem materiais). Modelo de planilha com colunas das etapas e linha de emoções (de 1 a 5).",
+    passos: [
+      "Cada equipe define as etapas da jornada de hoje da persona.",
+      "Teatro: duas pessoas encenam a jornada em 3 minutos (uma é a persona, a outra faz o atendente, o ônibus, a fila…).",
+      "A turma diz em que momento a persona sofreu mais.",
+      "A equipe passa a jornada para a planilha e dá uma nota de 1 a 5 para a emoção em cada etapa.",
+      "Criam um gráfico de linha com as notas: essa é a curva das emoções."
+    ]
+  },
+  planoB: "Sem internet: LibreOffice Calc para a jornada e diagrams.net versão para computador (instalada antes) ou LibreOffice Draw para o fluxo.",
+  tarefa: {
+    titulo: "Jornada e fluxos",
+    tipo: "Equipe",
+    lab: "Jornada de hoje e de amanhã na planilha, com gráfico. Fluxo das 2 tarefas mais importantes, com pelo menos 1 caminho de erro em cada.",
+    missao: "Uma pessoa da equipe faz a tarefa do jeito atual (ex.: tentar marcar um horário por telefone) e conta, na próxima aula, cada passo que viveu.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula."
+  },
+  dica: "O teatro costuma ser o momento de maior participação dos adultos. Valorize quem traz situações reais."
+},
+{
+  n: 6, mod: 2, h: 3,
+  titulo: "Experiência do usuário: regras de ouro, confiança e textos claros",
+  curto: "UX",
+  objetivos: [
+    "Aplicar as 10 heurísticas de Nielsen em linguagem simples.",
+    "Pensar nos estados da tela: carregando, vazio, erro e sucesso.",
+    "Reconhecer truques enganosos e sinais de golpe digital."
+  ],
+  digital: "Abrir uma pasta de imagens, ampliar e comparar prints lado a lado. Comentar em um slide compartilhado.",
+  roteiro: [
+    ["0:00–0:10", "Relato da missão"],
+    ["0:10–1:00", "Conversa com slides: regras de ouro e textos claros"],
+    ["1:00–1:15", "Intervalo"],
+    ["1:15–2:00", "Dinâmica “Caça aos problemas”"],
+    ["2:00–2:30", "Tribunal: truques enganosos e golpes"],
+    ["2:30–2:55", "Produção: textos das mensagens do aplicativo"],
+    ["2:55–3:00", "Orientações da Entrega 2"]
+  ],
+  slides: [
+    ["O que é experiência do usuário", "Tudo o que a pessoa sente e percebe usando um produto ou serviço."],
+    ["Um bom produto é…", "Útil, fácil de usar, fácil de encontrar, acessível, confiável e agradável."],
+    ["Regras de ouro (1/2)", "Mostrar o que está acontecendo; falar a língua da pessoa; deixar voltar e desfazer; manter tudo parecido; evitar erros antes que aconteçam."],
+    ["Regras de ouro (2/2)", "Mostrar em vez de obrigar a lembrar; atalhos para quem já sabe; só o necessário na tela; mensagens de erro que ajudam; ajuda fácil de achar."],
+    ["Botões fáceis de tocar", "Quanto maior e mais perto do dedo, mais fácil (Lei de Fitts)."],
+    ["Menos opções, decisão mais rápida", "Muitos botões confundem (Lei de Hick)."],
+    ["Faça parecido com o que as pessoas já conhecem", "As pessoas usam outros aplicativos o dia todo (Lei de Jakob)."],
+    ["Toda tela tem vários estados", "Carregando, vazio, erro, sucesso, sem internet."],
+    ["Textos que ajudam", "Frases curtas, sem termos técnicos. O botão diz o que acontece: “Marcar horário”, não “OK”."],
+    ["Truques enganosos", "Cancelamento escondido, taxa que aparece no fim, caixinha já marcada, falsa urgência. Além de antiético, pode ir contra o Código de Defesa do Consumidor e a LGPD."],
+    ["Confiança e golpes", "Pedidos de senha fora do aplicativo, links estranhos, Pix com pressa. Um bom aplicativo ensina a pessoa a desconfiar e nunca pede o que não precisa."],
+    ["Entrega 2", "Persona revisada, jornada, fluxos e mensagens do aplicativo."]
+  ],
+  dinamica: {
+    nome: "Caça aos problemas + tribunal",
+    duracao: "75 min",
+    recursos: "Pasta com 8 a 10 prints de telas com problemas; slide com as 10 regras de ouro; slides com exemplos de truques e de mensagens de golpe.",
+    passos: [
+      "Cada equipe abre a pasta de prints e o slide das regras.",
+      "Em 25 minutos, encontram problemas e escrevem em um slide: qual tela, qual regra foi quebrada e como consertar.",
+      "Pontuação: 1 ponto por problema certo e 1 ponto extra por solução bem pensada.",
+      "Tribunal: o professor projeta telas com truques ou mensagens de golpe. Uma equipe acusa, outra defende, a turma vota com a mão.",
+      "Fechamento: a turma lista os truques que se compromete a nunca usar."
+    ]
+  },
+  planoB: "Sem internet: os prints ficam salvos nos computadores ou no pendrive; o registro é feito no LibreOffice Impress.",
+  tarefa: {
+    titulo: "Entrega 2 — Persona, jornada e fluxos",
+    tipo: "Equipe · vale 10%",
+    lab: "Revisar persona, jornada e fluxos. Escrever as mensagens de carregando, vazio, erro e sucesso de 3 telas.",
+    missao: "Perguntar a 2 pessoas mais velhas ou com pouca prática no celular se entendem as mensagens escritas pela equipe.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula. Retorno do professor na aula 7."
+  },
+  dica: "Golpes digitais são um tema muito presente nessa turma. Use exemplos reais (sem expor vítimas) e a conversa fica viva."
+},
+{
+  n: 7, mod: 3, h: 3,
+  titulo: "Arquitetura de aplicativos móveis",
+  curto: "Arquitetura",
+  objetivos: [
+    "Organizar as telas e o conteúdo do aplicativo.",
+    "Escolher o tipo de menu mais adequado.",
+    "Entender como um aplicativo funciona por dentro: telas, internet, servidor e banco de dados.",
+    "Montar o modelo de dados em uma planilha."
+  ],
+  digital: "Criar abas em uma planilha, renomear abas e escolher o tipo de dado de uma coluna (texto, número, data).",
+  roteiro: [
+    ["0:00–0:30", "Conversa com slides: organização e menus"],
+    ["0:30–1:10", "Dinâmica “Arruma a casa” (card sorting digital)"],
+    ["1:10–1:25", "Intervalo"],
+    ["1:25–1:55", "Conversa com slides: por dentro do aplicativo + tour no FlutterFlow"],
+    ["1:55–2:10", "Minuto digital: abas de planilha"],
+    ["2:10–2:55", "Produção: mapa do aplicativo e modelo de dados"],
+    ["2:55–3:00", "Missão"]
+  ],
+  slides: [
+    ["Duas arquiteturas", "Por fora: como a pessoa encontra as coisas. Por dentro: como o aplicativo funciona."],
+    ["Organizar é como arrumar uma casa", "Cada coisa no cômodo certo, com nome que todo mundo entende."],
+    ["Arruma a casa (card sorting)", "Pessoas de fora agrupam as funções do aplicativo. Assim descobrimos como elas pensam."],
+    ["Mapa do aplicativo", "Todas as telas, organizadas como uma árvore."],
+    ["Tipos de menu", "Barra embaixo (3 a 5 opções), abas em cima, menu lateral, telas uma sobre a outra, janelas por cima."],
+    ["Qual escolher", "O que a pessoa usa sempre fica na barra de baixo. O resto fica em menus."],
+    ["Por dentro do aplicativo", "Celular ↔ internet ↔ servidor ↔ banco de dados. Como um pedido de lanche: cliente, entregador, cozinha, despensa."],
+    ["Serviços prontos", "Firebase e Supabase guardam dados e fazem login sem precisar montar um servidor."],
+    ["Onde cada coisa fica no FlutterFlow", "Páginas, componentes, dados guardados no aplicativo, ações e chamadas de API."],
+    ["Modelo de dados na planilha", "Cada aba é uma coisa (Cliente, Serviço, Agendamento). Cada coluna é uma informação (nome, data, preço)."],
+    ["Missão", "Perguntar a 2 pessoas onde elas procurariam uma função no aplicativo."]
+  ],
+  dinamica: {
+    nome: "Arruma a casa (card sorting digital)",
+    duracao: "40 min",
+    recursos: "Quadro no Excalidraw com 15 a 25 cartões de texto soltos, feito por cada equipe.",
+    passos: [
+      "Cada equipe cria cartões com as funções e informações do seu aplicativo (ex.: “ver horários”, “meus dados”, “preços”).",
+      "As equipes trocam de computador.",
+      "A equipe visitante arrasta os cartões para formar grupos e dá um nome a cada grupo.",
+      "A equipe dona volta e compara com o que tinha imaginado.",
+      "Ajustam o mapa do aplicativo com o que aprenderam."
+    ]
+  },
+  planoB: "Sem internet: cartões como caixas de texto no LibreOffice Draw; modelo de dados no LibreOffice Calc; tour do FlutterFlow com prints preparados.",
+  tarefa: {
+    titulo: "Arquitetura do aplicativo",
+    tipo: "Equipe",
+    lab: "Mapa do aplicativo com todas as telas, escolha do tipo de menu com uma frase explicando o motivo e modelo de dados na planilha (uma aba por coisa, colunas com as informações).",
+    missao: "Perguntar a 2 pessoas: “Se você quisesse [fazer tal coisa], onde clicaria?”, mostrando o mapa no celular ou descrevendo em voz alta.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula."
+  },
+  dica: "A planilha é a melhor ponte para quem nunca ouviu falar em banco de dados. Todo mundo já viu uma tabela."
+},
+{
+  n: 8, mod: 3, h: 3,
+  titulo: "Wireframes e protótipo clicável",
+  curto: "Wireframes",
+  objetivos: [
+    "Entender o que é um wireframe (rascunho de tela) e para que serve.",
+    "Desenhar as telas do fluxo principal no computador.",
+    "Transformar os rascunhos em um protótipo clicável usando links entre slides."
+  ],
+  digital: "Configurar o tamanho do slide para formato de celular (em pé) e criar um link de um botão para outro slide.",
+  roteiro: [
+    ["0:00–0:30", "Conversa com slides: rascunhos de tela"],
+    ["0:30–0:45", "Minuto digital: slide em pé e links entre slides"],
+    ["0:45–1:30", "Dinâmica “Tela relâmpago”"],
+    ["1:30–1:45", "Intervalo"],
+    ["1:45–2:25", "Dinâmica “Galeria digital”"],
+    ["2:25–2:55", "Ajustes e ligação das telas (protótipo clicável)"],
+    ["2:55–3:00", "Orientações da Entrega 3"]
+  ],
+  slides: [
+    ["Rascunho de tela (wireframe)", "Um desenho simples, sem cores, que mostra o que vai em cada tela."],
+    ["Do simples ao completo", "Rascunho (baixa fidelidade) → tons de cinza (média) → visual final e clicável (alta)."],
+    ["Por que começar simples", "É rápido, ninguém se apega e dá para mudar tudo."],
+    ["As partes da tela", "Barra de cima com título, conteúdo no meio, menu embaixo, sem colar nas bordas."],
+    ["A zona do polegar", "Os botões mais usados ficam onde o dedo alcança fácil, na parte de baixo e no meio."],
+    ["Telas que se repetem em todo aplicativo", "Lista, detalhe, formulário, busca, entrada (login), perfil, boas-vindas."],
+    ["Do fluxo para a tela", "Cada retângulo do fluxo vira uma tela."],
+    ["Textos de verdade", "Escreva os textos reais. Eles mostram se falta espaço ou se está confuso."],
+    ["Protótipo clicável com slides", "Cada slide é uma tela. Cada botão tem um link para o slide seguinte. No modo apresentação, vira um aplicativo de mentirinha."],
+    ["Erros comuns", "Tela sem botão de voltar, botão que não leva a lugar nenhum, tela cheia demais, esquecer a tela de erro."],
+    ["Entrega 3", "Mapa do aplicativo, modelo de dados e protótipo clicável com pelo menos 6 telas."]
+  ],
+  dinamica: {
+    nome: "Tela relâmpago + galeria digital",
+    duracao: "45 min + 40 min",
+    recursos: "Modelo de slides em formato de celular com formas prontas (retângulo cinza, botão, linha de texto, ícone). Comentários do Google Slides ou caixas de texto coloridas.",
+    passos: [
+      "Rodadas de 5 minutos por tela: cada pessoa monta a mesma tela no seu computador usando as formas prontas.",
+      "A equipe olha as versões e escolhe a melhor ou junta as melhores partes.",
+      "Repetem até completar pelo menos 6 telas do fluxo principal.",
+      "Galeria: as equipes deixam o protótipo aberto em modo apresentação e circulam pelos computadores das outras.",
+      "Visitantes testam o protótipo e deixam comentários: verde “gostei”, amarelo “fiquei em dúvida”, azul “sugiro”. Cada equipe escolhe 3 mudanças."
+    ]
+  },
+  planoB: "Sem internet: LibreOffice Impress também permite slide em pé e links entre slides (Interação no menu do objeto).",
+  tarefa: {
+    titulo: "Entrega 3 — Arquitetura e protótipo clicável",
+    tipo: "Equipe · vale 10%",
+    lab: "Protótipo clicável com pelo menos 6 telas, incluindo uma tela de erro ou vazia, junto do mapa do aplicativo e do modelo de dados.",
+    missao: "Mostrar o protótipo para alguém da família (no celular, se possível, ou descrevendo as telas) e perguntar o que a pessoa entendeu.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula. Retorno do professor na aula 9."
+  },
+  dica: "O protótipo em slides garante que todas as equipes tenham algo clicável, mesmo que o FlutterFlow fique lento nos computadores."
+},
+{
+  n: 9, mod: 3, h: 3,
+  titulo: "Design de interfaces (UI): cores, letras e organização",
+  curto: "Interface",
+  objetivos: [
+    "Usar cores, letras e espaços para deixar a tela clara.",
+    "Conhecer as diretrizes do Google (Material Design) e da Apple.",
+    "Criar o guia de estilo do projeto e aplicá-lo no tema do FlutterFlow."
+  ],
+  digital: "Copiar um código de cor (ex.: #1E5AA8) e colar em outra ferramenta; usar o verificador de contraste.",
+  roteiro: [
+    ["0:00–0:45", "Conversa com slides: fundamentos visuais"],
+    ["0:45–1:30", "Dinâmica “Salve essa tela”"],
+    ["1:30–1:45", "Intervalo"],
+    ["1:45–2:00", "Minuto digital: códigos de cor e contraste"],
+    ["2:00–2:55", "Produção: guia de estilo + tema no FlutterFlow"],
+    ["2:55–3:00", "Missão"]
+  ],
+  slides: [
+    ["O olho lê em ordem", "Tamanho, cor, posição e espaço dizem o que ver primeiro."],
+    ["Juntar o que é parecido", "Coisas próximas parecem ligadas. Alinhar deixa tudo mais organizado."],
+    ["Letras", "No máximo 2 tipos de letra. Texto do corpo em tamanho confortável (por volta de 16). Pense em quem tem dificuldade para enxergar."],
+    ["Cores", "Uma cor principal, uma de apoio, tons neutros e cores de aviso (verde deu certo, amarelo atenção, vermelho erro)."],
+    ["Espaço também é design", "Use medidas múltiplas de 8: 8, 16, 24, 32. A tela respira."],
+    ["Ícones", "Um só estilo. Se o significado não for óbvio, coloque um texto junto."],
+    ["Diretrizes prontas", "Material Design (Google) e Human Interface Guidelines (Apple): regras testadas para menus, botões e formulários."],
+    ["Estados do botão", "Normal, pressionado, desativado, carregando."],
+    ["Guia de estilo", "Uma página com as cores (e códigos), letras, tamanhos, espaços, botões, campos e cartões."],
+    ["Exemplo brasileiro", "O Design System do gov.br é público e pensado para toda a população."],
+    ["Missão", "Fotografar ou reparar em placas, cardápios e fachadas do bairro que são fáceis (ou difíceis) de ler."]
+  ],
+  dinamica: {
+    nome: "Salve essa tela",
+    duracao: "45 min",
+    recursos: "Arquivo de slide com uma tela bagunçada de propósito (texto centralizado, 6 cores, botões desalinhados, letra minúscula).",
+    passos: [
+      "Todas as equipes fazem uma cópia da mesma tela bagunçada.",
+      "Em 10 minutos, listam em voz alta tudo o que está ruim.",
+      "Em 25 minutos, arrumam a tela seguindo 5 regras: alinhar, agrupar, contrastar, espaçar e cortar o excesso.",
+      "Projetam as versões lado a lado (ou visitam os computadores). A turma vota com a mão.",
+      "O professor mostra a sua versão e explica as escolhas."
+    ]
+  },
+  planoB: "Sem internet: a tela bagunçada fica no LibreOffice Impress; o contraste pode ser verificado com o Colour Contrast Analyser (programa gratuito instalado antes).",
+  tarefa: {
+    titulo: "Guia de estilo e tema",
+    tipo: "Equipe",
+    lab: "Guia de estilo em 1 slide. Aplicar as cores e letras no protótipo em slides. A pessoa titular da conta configura o tema no FlutterFlow com as mesmas cores.",
+    missao: "Reparar em 2 placas, cardápios ou fachadas do bairro: uma fácil de ler e outra difícil. Contar por quê.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula."
+  },
+  dica: "Faça a tela bagunçada com erros bem visíveis. Iniciantes precisam de vitórias rápidas para ganhar confiança."
+},
+{
+  n: 10, mod: 3, h: 3,
+  titulo: "Prototipação no FlutterFlow",
+  curto: "FlutterFlow",
+  objetivos: [
+    "Montar as telas principais do protótipo no FlutterFlow.",
+    "Usar tema, componentes reutilizáveis e navegação entre telas.",
+    "Trabalhar em revezamento, já que o plano gratuito tem 1 editor por projeto."
+  ],
+  digital: "Arrastar e soltar elementos, desfazer (Ctrl+Z), salvar e testar o protótipo no navegador.",
+  roteiro: [
+    ["0:00–0:20", "Conversa com slides: para que serve um protótipo e como a equipe vai se revezar"],
+    ["0:20–1:15", "Construção guiada: o professor projeta, as pessoas titulares acompanham"],
+    ["1:15–1:30", "Intervalo"],
+    ["1:30–2:45", "Dinâmica “Piloto e copiloto”"],
+    ["2:45–3:00", "Teste rápido cruzado e missão"]
+  ],
+  slides: [
+    ["Para que serve um protótipo", "Testar a ideia, explicar para os outros e encontrar erros antes de gastar tempo e dinheiro."],
+    ["Conhecendo o FlutterFlow", "Árvore de elementos (à esquerda), tela (no meio), propriedades (à direita)."],
+    ["Plano gratuito", "Permite montar e testar no navegador, com limites: 1 editor e 2 projetos por conta. Não publica nas lojas."],
+    ["Tema = guia de estilo", "Cores e letras configuradas uma vez servem para o aplicativo inteiro."],
+    ["Caixas dentro de caixas", "Column (um embaixo do outro), Row (um ao lado do outro), Container (caixa), ListView (lista que rola)."],
+    ["Peças reutilizáveis", "Componentes: faça o cartão uma vez e use em várias telas."],
+    ["Ir de uma tela para outra", "Ação “Navigate To” e barra de navegação embaixo."],
+    ["Dados de exemplo", "Listas com informações inventadas para simular o aplicativo funcionando."],
+    ["Como a equipe trabalha", "Piloto no mouse (conta da pessoa titular), copiloto orienta, os outros preparam textos, imagens e testam o protótipo em slides."],
+    ["Checklist", "Caminho principal completo, botão de voltar, tema aplicado, nenhum botão que não leva a lugar nenhum."]
+  ],
+  dinamica: {
+    nome: "Piloto e copiloto",
+    duracao: "75 min",
+    recursos: "Um computador por equipe com a conta da pessoa titular aberta. Outros computadores com o protótipo em slides e o guia de estilo.",
+    passos: [
+      "Piloto: mexe no FlutterFlow. Copiloto: lê o protótipo em slides e diz o que montar. Apoio: prepara textos e ícones em outro computador.",
+      "A cada 15 minutos, os papéis mudam, sempre na conta da pessoa titular, que acompanha o trabalho.",
+      "Meta: 3 telas ligadas entre si, usando o tema do projeto.",
+      "A cada 20 minutos, o professor projeta um problema comum e a solução.",
+      "No fim, alguém de outra equipe tenta fazer o caminho principal sem ajuda."
+    ]
+  },
+  planoB: "Sem internet ou com computadores lentos demais: a equipe continua evoluindo o protótipo em slides e aplica no FlutterFlow quando for possível. Leve um projeto de exemplo pronto para demonstração.",
+  tarefa: {
+    titulo: "Protótipo navegável",
+    tipo: "Equipe",
+    lab: "Protótipo no FlutterFlow com o caminho principal completo, tema aplicado, pelo menos 1 componente reutilizável e dados de exemplo.",
+    missao: "Pensar em uma pessoa que pode vir testar o aplicativo na aula 13 (familiar, vizinho, comerciante) e fazer o convite.",
+    entrega: "Link de visualização na pasta da equipe ao fim da aula."
+  },
+  dica: "Teste o FlutterFlow nos computadores do laboratório antes do curso. Em máquinas modestas pode ficar lento; feche outras abas e deixe o protótipo em slides como garantia."
+},
+{
+  n: 11, mod: 4, h: 3,
+  titulo: "Boas práticas de acessibilidade",
+  curto: "Acessibilidade",
+  objetivos: [
+    "Entender por que acessibilidade é direito e não detalhe.",
+    "Aplicar regras básicas da WCAG em aplicativos.",
+    "Viver, no próprio computador, algumas barreiras de uso e testar o protótipo da equipe."
+  ],
+  digital: "Ligar e desligar o leitor de tela (NVDA ou Narrador no Windows, Orca no Linux), usar o computador só pelo teclado (Tab, Enter, setas) e ampliar a tela (Ctrl + +).",
+  roteiro: [
+    ["0:00–0:40", "Conversa com slides: acessibilidade digital"],
+    ["0:40–0:55", "Minuto digital: leitor de tela e teclado"],
+    ["0:55–1:50", "Dinâmica “Estações de vivência”"],
+    ["1:50–2:05", "Intervalo"],
+    ["2:05–2:50", "Revisão de acessibilidade do próprio protótipo"],
+    ["2:50–3:00", "Orientações da Entrega 4"]
+  ],
+  slides: [
+    ["Por que acessibilidade", "Segundo o IBGE (PNAD Contínua 2022), cerca de 18,6 milhões de pessoas com 2 anos ou mais têm deficiência no Brasil. Também ajuda idosos, quem tem pouca prática e quem está com o braço machucado."],
+    ["É lei", "A Lei Brasileira de Inclusão (Lei 13.146/2015) garante acessibilidade também nos serviços digitais."],
+    ["Quatro princípios", "Dá para perceber, dá para operar, dá para entender e funciona com diferentes tecnologias."],
+    ["Contraste", "Texto precisa se destacar do fundo: pelo menos 4,5 para 1 em texto normal e 3 para 1 em texto grande."],
+    ["Botões grandes", "Área de toque de pelo menos 48 × 48 (Google) ou 44 × 44 (Apple), com espaço entre eles."],
+    ["Leitor de tela", "Programa que lê a tela em voz alta. Todo botão precisa de um nome que faça sentido."],
+    ["Imagens", "Imagem que informa precisa de descrição. Imagem só de enfeite é ignorada."],
+    ["Letra que aumenta", "O aplicativo deve funcionar com a letra do celular aumentada, sem cortar textos."],
+    ["Não use só cor", "Erro em vermelho + ícone + frase explicando."],
+    ["Formulários claros", "Nome do campo sempre visível, teclado certo (numérico para telefone), erro explicado perto do campo."],
+    ["Linguagem simples", "Também é acessibilidade: frases curtas e palavras do dia a dia."],
+    ["No FlutterFlow", "Nomes para leitor de tela nos elementos, descrição das imagens, teste com letra grande."],
+    ["Entrega 4", "Protótipo no FlutterFlow, guia de estilo e revisão de acessibilidade."]
+  ],
+  dinamica: {
+    nome: "Estações de vivência",
+    duracao: "55 min",
+    recursos: "Computadores do laboratório organizados em 4 estações. Caixas de som em volume baixo ou fones, se houver. Celulares Android com TalkBack apenas de quem tiver e quiser usar.",
+    passos: [
+      "Estação 1 (visão): monitor desligado e leitor de tela ligado (NVDA, Narrador ou Orca).",
+      "Estação 2 (movimento): mouse desconectado; tudo só pelo teclado.",
+      "Estação 3 (cores): filtro de tons de cinza ligado (Windows: Configurações > Acessibilidade > Filtros de cor).",
+      "Estação 4 (baixa visão): navegador com zoom em 200% ou lupa do sistema ligada.",
+      "Em cada estação (12 min), a tarefa é a mesma: encontrar uma informação no site de um serviço público ou de uma loja. Depois, conversa: o que atrapalhou? Que decisão de design causou isso? Lembre à turma que a vivência dá pistas, mas não é igual à vida de quem tem deficiência. Se possível, convide uma pessoa usuária de tecnologia assistiva para conversar."
+    ]
+  },
+  planoB: "Sem internet: usar arquivos e programas do próprio computador (explorador de arquivos, LibreOffice) nas estações; a tarefa passa a ser abrir e ler um documento específico.",
+  tarefa: {
+    titulo: "Entrega 4 — Protótipo e revisão de acessibilidade",
+    tipo: "Equipe · vale 10%",
+    lab: "Aplicar o checklist no protótipo: contraste, tamanho dos botões, nomes para leitor de tela, letra grande, erros sem depender de cor. Registrar em slides: problema encontrado (print), o que foi corrigido e o que ficou pendente.",
+    missao: "Perguntar a uma pessoa com deficiência, idosa ou com dificuldade de leitura quais são as maiores barreiras que ela encontra no celular.",
+    entrega: "Link do protótipo e slides na pasta da equipe ao fim da aula. Retorno na aula 12, durante a avaliação cruzada."
+  },
+  dica: "Instale e teste o leitor de tela antes da aula e ensine logo de início como desligá-lo (NVDA: Insert + Q; Narrador: Ctrl + Win + Enter). Evita sustos."
+},
+{
+  n: 12, mod: 4, h: 3,
+  titulo: "Avaliação de interfaces",
+  curto: "Avaliação",
+  objetivos: [
+    "Conhecer formas de avaliar um aplicativo com especialistas e com usuários.",
+    "Fazer uma avaliação com as regras de ouro e dar nota de gravidade.",
+    "Planejar um teste com pessoas reais."
+  ],
+  digital: "Criar um formulário simples no Google Forms (ou uma planilha no Calc) para registrar respostas.",
+  roteiro: [
+    ["0:00–0:40", "Conversa com slides: como avaliar"],
+    ["0:40–1:30", "Dinâmica “Troca de olhares”"],
+    ["1:30–1:45", "Intervalo"],
+    ["1:45–2:15", "Encenação: o moderador que atrapalha e o que ajuda"],
+    ["2:15–2:30", "Minuto digital: formulário de respostas"],
+    ["2:30–3:00", "Produção: roteiro do teste"]
+  ],
+  slides: [
+    ["Por que avaliar", "Quem fez o aplicativo não enxerga os próprios problemas."],
+    ["Dois jeitos de avaliar", "Com especialistas (usando regras) e com usuários (observando pessoas usando)."],
+    ["Avaliação com as regras de ouro", "Várias pessoas avaliam sozinhas e depois juntam o que acharam."],
+    ["Nota de gravidade", "0 não é problema · 1 só aparência · 2 pequeno · 3 grande · 4 impede de usar."],
+    ["Teste com usuários", "Pessoas reais tentando fazer tarefas reais enquanto observamos, sem ajudar."],
+    ["Quantas pessoas?", "Com cerca de 5 pessoas já aparecem a maioria dos problemas mais comuns."],
+    ["Roteiro do teste", "Objetivo, quem vai testar, situações, tarefas, o que medir e o pedido de permissão."],
+    ["Como escrever a tarefa", "Conte uma situação, sem dizer onde clicar: “Você quer marcar um corte de cabelo no sábado de manhã…”."],
+    ["Pense em voz alta", "A pessoa fala o que está pensando. Quem conduz não ajuda, só pergunta: “O que você esperava que acontecesse?”."],
+    ["O que medir", "Conseguiu ou não, quanto tempo levou, quantos erros, quantas vezes pediu ajuda."],
+    ["Questionário de satisfação (SUS)", "10 frases com notas de 1 a 5. O resultado vai de 0 a 100; por volta de 68 é considerado médio. Leia as frases em voz alta para quem preferir."],
+    ["Respeito e cuidado", "Peça permissão, não grave sem autorização, não use nomes nos relatórios. Menores de idade participam com autorização do responsável."]
+  ],
+  dinamica: {
+    nome: "Troca de olhares + encenação do moderador",
+    duracao: "50 min + 30 min",
+    recursos: "Protótipos das equipes abertos nos computadores. Planilha de registro: tela, problema, regra quebrada, gravidade, sugestão.",
+    passos: [
+      "Cada equipe vai para o computador de outra equipe e avalia o protótipo, primeiro cada pessoa sozinha (20 min).",
+      "Juntam o que acharam, tiram repetidos e dão nota de gravidade (15 min).",
+      "Explicam para a equipe dona os 3 problemas mais graves (5 min cada).",
+      "Encenação: o professor faz o moderador que atrapalha (ajuda, dá dicas, faz cara feia). A turma aponta os erros.",
+      "Um voluntário refaz como moderador que ajuda, com a turma orientando."
+    ]
+  },
+  planoB: "Sem internet: planilha de registro no LibreOffice Calc; questionário SUS em uma planilha com fórmula já pronta.",
+  tarefa: {
+    titulo: "Plano do teste",
+    tipo: "Equipe",
+    lab: "Roteiro com 3 tarefas, situações, o que medir, questionário SUS no formulário e texto de pedido de permissão.",
+    missao: "Confirmar 2 pessoas de fora da turma (parecidas com a persona) para testar na aula 13. Se não for possível, os testes acontecem com colegas de outras equipes.",
+    entrega: "Roteiro na pasta da equipe ao fim da aula."
+  },
+  dica: "A encenação do moderador que atrapalha é sempre lembrada. Exagere e deixe a turma rir."
+},
+{
+  n: 13, mod: 4, h: 3,
+  titulo: "Laboratório de testes e melhorias",
+  curto: "Testes",
+  objetivos: [
+    "Fazer testes com pessoas reais no laboratório.",
+    "Organizar o que foi observado e decidir o que corrigir primeiro.",
+    "Criar a versão 2 do protótipo."
+  ],
+  digital: "Colorir células de uma planilha e usar filtros para organizar informações.",
+  roteiro: [
+    ["0:00–0:15", "Combinados do laboratório e recepção dos convidados"],
+    ["0:15–1:30", "Dinâmica “Laboratório em rodízio”"],
+    ["1:30–1:45", "Intervalo"],
+    ["1:45–2:15", "Minuto digital + organização na planilha colorida"],
+    ["2:15–2:55", "Melhorias: corrigir os problemas mais graves"],
+    ["2:55–3:00", "Orientações da Entrega 5"]
+  ],
+  slides: [
+    ["Checklist do dia", "Protótipo aberto, roteiro, formulário SUS, pedido de permissão, relógio."],
+    ["Papéis na equipe", "Quem conduz, quem anota, quem marca o tempo."],
+    ["Anote o que viu, não o que achou", "“Clicou em Perfil procurando os horários”, e não “ficou confuso”."],
+    ["Planilha colorida", "Cada linha é uma observação; cada participante tem uma cor. O que se repete aparece logo."],
+    ["O que corrigir primeiro", "O que atrapalha muita gente e impede de terminar a tarefa."],
+    ["Melhorar, não recomeçar", "Corrija o que importa e guarde prints do antes e do depois."],
+    ["Entrega 5", "O que aprendemos com os testes e a versão 2 do protótipo."]
+  ],
+  dinamica: {
+    nome: "Laboratório em rodízio",
+    duracao: "75 min",
+    recursos: "Um computador por equipe com o protótipo aberto (FlutterFlow ou slides), roteiro e formulário SUS.",
+    passos: [
+      "Cada equipe monta sua estação de teste.",
+      "Rodadas de 15 minutos: convidados e pessoas de outras equipes passam pelas estações.",
+      "Meta: pelo menos 4 testes por equipe na aula.",
+      "Ao fim de cada teste, o participante responde o SUS (quem conduz lê as frases, se a pessoa preferir).",
+      "Quem não está conduzindo é participante em outra estação: todos testam e todos são testados."
+    ]
+  },
+  planoB: "Sem internet: testes com o protótipo em slides (funciona sem internet no LibreOffice Impress) e registro no Calc.",
+  tarefa: {
+    titulo: "Entrega 5 — O que aprendemos com os testes",
+    tipo: "Equipe · vale 10%",
+    lab: "Slides com: quem testou (sem nomes), tarefas, quantos conseguiram, média do SUS, 3 a 5 problemas com gravidade, o que foi corrigido (prints antes e depois).",
+    missao: "Contar para uma das pessoas que testaram o que foi mudado por causa dela.",
+    entrega: "Slides + protótipo v2 na pasta da equipe ao fim da aula. Retorno do professor na aula 14."
+  },
+  dica: "Convidar familiares para os testes aproxima a comunidade do curso e ajuda a reduzir a evasão."
+},
+{
+  n: 14, mod: 5, h: 3,
+  titulo: "Integração com APIs: conceitos e prática no FlutterFlow",
+  curto: "APIs",
+  objetivos: [
+    "Entender como aplicativos conversam com outros sistemas.",
+    "Ler uma resposta em JSON no navegador.",
+    "Configurar uma chamada de API no FlutterFlow e pensar nas mensagens de carregando e erro."
+  ],
+  digital: "Digitar um endereço completo na barra do navegador, trocar um pedaço dele (o CEP) e ver o resultado mudar.",
+  roteiro: [
+    ["0:00–0:20", "Dinâmica “Restaurante das APIs”"],
+    ["0:20–1:00", "Conversa com slides: APIs, pedidos e respostas"],
+    ["1:00–1:15", "Intervalo"],
+    ["1:15–1:40", "Minuto digital: consultando o ViaCEP pelo navegador"],
+    ["1:40–2:45", "Prática guiada: buscar endereço pelo CEP no FlutterFlow"],
+    ["2:45–3:00", "Mapa de integrações e missão"]
+  ],
+  slides: [
+    ["O que é uma API", "Um combinado para sistemas conversarem. Como um garçom: leva o pedido para a cozinha e traz o prato."],
+    ["Quem pede e quem responde", "O aplicativo pede, o servidor responde. O aplicativo não entra direto na despensa (banco de dados)."],
+    ["O pedido", "Tem um tipo (buscar, criar, mudar, apagar), um endereço e, às vezes, informações extras."],
+    ["Tipos de pedido", "GET buscar · POST criar · PUT/PATCH mudar · DELETE apagar."],
+    ["A resposta em JSON", "Informações organizadas em pares de nome e valor: \"cidade\": \"Belo Horizonte\"."],
+    ["Códigos de resposta", "200 deu certo · 404 não encontrado · 401 sem permissão · 500 problema no servidor."],
+    ["Chaves e segurança", "Algumas APIs pedem uma chave, como uma senha. Nunca deixe chaves secretas visíveis no aplicativo."],
+    ["APIs brasileiras gratuitas", "ViaCEP (endereços pelo CEP), BrasilAPI (vários dados públicos), IBGE (dados de cidades)."],
+    ["Testando no navegador", "Digite viacep.com.br/ws/SEU-CEP/json/ e veja a resposta."],
+    ["No FlutterFlow", "Criar a chamada, colocar o CEP como variável, testar, escolher os campos da resposta e mostrar na tela. O plano gratuito permite poucas chamadas configuradas (até 2, segundo a tabela de preços atual)."],
+    ["A experiência também conta", "Carregando, deu certo, CEP não encontrado, sem internet. Cada situação precisa de uma mensagem clara."],
+    ["Mapa de integrações", "Que informações o aplicativo precisa, de onde vêm e o que acontece se falharem."]
+  ],
+  dinamica: {
+    nome: "Restaurante das APIs",
+    duracao: "20 min",
+    recursos: "Nenhum material. Opcional: slide com o “cardápio” (lista de pedidos válidos).",
+    passos: [
+      "A turma se divide em clientes (aplicativo), garçons (API) e cozinha (servidor).",
+      "Clientes fazem pedidos em voz alta; o garçom só aceita pedidos que estejam no cardápio e no formato certo.",
+      "A cozinha responde com códigos: “200, seu prato”, “404, não temos”, “401, mostre sua comanda”, “500, a cozinha pegou fogo”.",
+      "Rodada extra com pedidos errados de propósito para a turma sentir os erros.",
+      "Conversa: como o aplicativo deveria avisar a pessoa em cada situação?"
+    ]
+  },
+  planoB: "Sem internet: o professor mostra prints de respostas do ViaCEP e explica a configuração no FlutterFlow com imagens. A prática fica para a aula 16.",
+  tarefa: {
+    titulo: "Integração no protótipo",
+    tipo: "Equipe",
+    lab: "Mapa de integrações em uma planilha (informação, de onde vem, o que fazer se falhar) e pelo menos 1 chamada de API funcionando no protótipo (ViaCEP ou outra), com mensagem de carregando e de erro.",
+    missao: "Observar um aplicativo que você usa e descobrir uma informação que ele provavelmente busca de outro sistema (ex.: endereço pelo CEP, saldo, rastreio de entrega).",
+    entrega: "Protótipo atualizado ao fim da aula."
+  },
+  dica: "Deixe um projeto com a chamada do ViaCEP pronta. Se algo der errado ao vivo, você mostra o resultado e a aula segue."
+},
+{
+  n: 15, mod: 5, h: 3,
+  titulo: "MVP: o menor aplicativo que já ajuda",
+  curto: "MVP",
+  objetivos: [
+    "Entender o que é e o que não é um MVP.",
+    "Decidir o que entra e o que fica para depois.",
+    "Preencher o quadro do projeto e preparar a apresentação final."
+  ],
+  digital: "Usar a fórmula SOMA na planilha e ver a célula ficar vermelha quando passar do limite (formatação condicional pronta no modelo).",
+  roteiro: [
+    ["0:00–0:40", "Conversa com slides: MVP"],
+    ["0:40–0:55", "Minuto digital: fórmula SOMA"],
+    ["0:55–1:40", "Dinâmica “Orçamento do bolo”"],
+    ["1:40–1:55", "Intervalo"],
+    ["1:55–2:35", "Quadro do projeto (Lean Canvas simplificado)"],
+    ["2:35–3:00", "Estrutura da apresentação final"]
+  ],
+  slides: [
+    ["O que é MVP", "Produto Mínimo Viável: a menor versão que já resolve o problema e permite aprender com as pessoas."],
+    ["O que MVP não é", "Um aplicativo mal feito ou com metade de cada função."],
+    ["Do patinete ao carro", "Primeiro um patinete que já leva a pessoa até o destino; depois bicicleta, moto, carro. Não uma roda sozinha."],
+    ["Construir, medir, aprender", "Cada versão testa uma ideia sobre o que as pessoas precisam."],
+    ["MVPs sem aplicativo", "Atender pelo WhatsApp fingindo ser automático, uma página simples, um formulário. Vale testar antes de programar."],
+    ["Quadro do projeto", "Problema, para quem, promessa principal, solução, como as pessoas vão conhecer, custos, como ganhar ou sustentar, como saber se deu certo."],
+    ["Escolha o foco", "Uma persona, um problema, um caminho principal bem feito."],
+    ["Nossa aposta", "“Acreditamos que [persona] vai [fazer algo] porque [motivo]. Saberemos se [sinal].”"],
+    ["Números que importam", "Quantas pessoas terminaram a tarefa, quantas voltaram. Não só quantas baixaram."],
+    ["Agora, depois, um dia", "O que ficou de fora não se perde: vira plano para as próximas versões."],
+    ["Apresentação final", "Problema → quem sofre → o que ouvimos → solução → demonstração → o que aprendemos → próximos passos."]
+  ],
+  dinamica: {
+    nome: "Orçamento do bolo",
+    duracao: "45 min",
+    recursos: "Modelo de planilha: lista de funções, coluna de esforço (1 a 5), coluna “entra?” e célula de total com limite de 10.",
+    passos: [
+      "Cada equipe lista as funções do aplicativo e dá uma nota de esforço para cada uma.",
+      "Marcam o que entra no MVP. Se o total passar de 10, a célula fica vermelha.",
+      "Regra: o que entrar precisa completar o caminho principal do começo ao fim.",
+      "Uma equipe vizinha faz o papel de investidora e questiona cada escolha.",
+      "O que ficou de fora vai para as abas “depois” e “um dia”."
+    ]
+  },
+  planoB: "Sem internet: modelo no LibreOffice Calc (fórmula e formatação funcionam igual).",
+  tarefa: {
+    titulo: "Escopo do MVP e apresentação",
+    tipo: "Equipe",
+    lab: "Quadro do projeto, planilha de escopo, frase de aposta e rascunho dos slides da apresentação final (até 8 slides).",
+    missao: "Dividir quem fala cada parte da apresentação e ensaiar em voz alta pelo menos uma vez.",
+    entrega: "Arquivos na pasta da equipe ao fim da aula."
+  },
+  dica: "Dê menos pontos de orçamento do que parece justo. Aprender a cortar é o objetivo da dinâmica."
+},
+{
+  n: 16, mod: 5, h: 3,
+  titulo: "Laboratório do MVP e ensaio da apresentação",
+  curto: "Lab MVP",
+  objetivos: [
+    "Terminar o esboço funcional do MVP.",
+    "Receber ajuda nos pontos mais difíceis.",
+    "Ensaiar a apresentação e gravar um vídeo de garantia."
+  ],
+  digital: "Gravar a tela do computador (Windows: Win + G; Linux Ubuntu: Ctrl + Shift + Alt + R) ou filmar com o celular.",
+  roteiro: [
+    ["0:00–0:15", "Checklist final e critérios de avaliação"],
+    ["0:15–1:30", "Clínica de projetos"],
+    ["1:30–1:45", "Intervalo"],
+    ["1:45–2:00", "Minuto digital: gravação de tela"],
+    ["2:00–2:50", "Dinâmica “Ensaio com retorno”"],
+    ["2:50–3:00", "Ordem das apresentações e combinados do Demo Day"]
+  ],
+  slides: [
+    ["Checklist do MVP", "Caminho principal completo, cores e letras do guia, mensagens de erro e de vazio, 1 integração, revisão de acessibilidade."],
+    ["Critérios de avaliação", "Os 6 critérios e seus pontos, em linguagem simples."],
+    ["Como apresentar", "8 minutos de apresentação e 4 minutos de perguntas. Todos falam um pouco, ninguém é obrigado a falar muito."],
+    ["Vídeo de garantia", "Grave o aplicativo funcionando. Se a internet cair no dia, vocês mostram o vídeo."],
+    ["Conte uma história", "Comece pela pessoa e pelo problema, não pela tecnologia."]
+  ],
+  dinamica: {
+    nome: "Clínica de projetos + ensaio com retorno",
+    duracao: "75 min + 50 min",
+    recursos: "Computadores das equipes, projetor (se houver), documento compartilhado de pedidos de ajuda.",
+    passos: [
+      "Clínica: cada equipe escreve no documento compartilhado seu maior bloqueio. O professor e os monitores atendem por ordem de gravidade.",
+      "Ensaio: duplas de equipes. A equipe A apresenta para a B (8 min).",
+      "A equipe B dá retorno em três frases: “Eu gostei…”, “Eu gostaria…”, “E se…?” (5 min).",
+      "Invertem os papéis.",
+      "Cada equipe escolhe 3 ajustes finais."
+    ]
+  },
+  planoB: "Sem internet: o ensaio acontece com o protótipo em slides e o vídeo de garantia; a clínica foca nos slides da apresentação.",
+  tarefa: {
+    titulo: "Tudo pronto",
+    tipo: "Equipe",
+    lab: "Aplicar os ajustes, gravar o vídeo de garantia (1 a 2 minutos) e finalizar os slides.",
+    missao: "Convidar familiares e pessoas que ajudaram no projeto para o Demo Day.",
+    entrega: "Tudo na pasta da equipe ao fim da aula."
+  },
+  dica: "Algumas pessoas têm muito medo de falar em público. Permita papéis diferentes na apresentação: quem demonstra o aplicativo, quem conta a história, quem responde perguntas."
+},
+{
+  n: 17, mod: 5, h: 2,
+  titulo: "Demo Day e encerramento",
+  curto: "Demo Day",
+  objetivos: [
+    "Apresentar o esboço funcional do MVP e o caminho percorrido.",
+    "Dar e receber retorno com respeito.",
+    "Celebrar a conquista da turma."
+  ],
+  digital: null,
+  roteiro: [
+    ["0:00–0:10", "Abertura, boas-vindas aos convidados e combinados"],
+    ["0:10–1:30", "Apresentações (8 min + 4 min de perguntas por equipe; ajuste conforme o número de equipes)"],
+    ["1:30–1:50", "Roda de encerramento: “Que bom, que pena, que tal”"],
+    ["1:50–2:00", "Reconhecimentos e despedida"]
+  ],
+  slides: [
+    ["Capa do Demo Day", "Nome da turma, data e boas-vindas às famílias e convidados."],
+    ["Ordem das apresentações", "Equipes e horários."],
+    ["Como vamos avaliar", "Critérios projetados para convidados e alunos."],
+    ["Roda de encerramento", "Que bom (o que funcionou), que pena (o que não funcionou), que tal (o que mudar na próxima turma)."],
+    ["E agora?", "Portfólio, continuar o projeto, outros cursos, levar a ideia para quem vive o problema."]
+  ],
+  dinamica: {
+    nome: "Demo Day com a comunidade",
+    duracao: "100 min",
+    recursos: "Projetor (se houver) ou apresentação nos computadores em rodízio. Formulário simples para a plateia (link ou QR code) ou votação com a mão.",
+    passos: [
+      "Convide famílias, pessoas que participaram das entrevistas e, se possível, alguém da área de tecnologia ou do comércio local.",
+      "A plateia responde: “o que mais me convenceu” e “uma pergunta para a equipe”.",
+      "Reconhecimentos por categoria: melhor escuta das pessoas, mais fácil de usar, mais acessível, melhor apresentação, maior evolução.",
+      "Roda de encerramento falada: cada pessoa diz uma frase de “que bom”, “que pena” ou “que tal”.",
+      "Foto da turma (somente com autorização, e dos responsáveis no caso de menores)."
+    ]
+  },
+  planoB: "Sem internet ou projetor: equipes apresentam nos próprios computadores com o vídeo de garantia e a plateia circula em grupos.",
+  tarefa: {
+    titulo: "Entrega 6 — MVP e apresentação",
+    tipo: "Equipe · vale 10%",
+    lab: "Link do projeto no FlutterFlow, slides, vídeo de garantia e um slide final com o que a equipe aprendeu.",
+    missao: "Opcional: mostrar o projeto para as pessoas que ajudaram e perguntar se querem continuar ajudando.",
+    entrega: "No dia do Demo Day."
+  },
+  dica: "Para muitos alunos, esse pode ser o primeiro projeto apresentado em público. Os reconhecimentos por categoria valorizam equipes diferentes, sem um único vencedor."
+}
+];
+
+const ENTREGAS = [
+  ["E1", "O problema (slides + fala de 3 min)", "Aula 5", "10%"],
+  ["E2", "Persona, jornada e fluxos", "Aula 7", "10%"],
+  ["E3", "Arquitetura e protótipo clicável em slides", "Aula 9", "10%"],
+  ["E4", "Protótipo no FlutterFlow e revisão de acessibilidade", "Aula 12", "10%"],
+  ["E5", "O que aprendemos com os testes + versão 2", "Aula 14", "10%"],
+  ["E6", "MVP e apresentação (Demo Day)", "Aula 17", "10%"]
+];
+
+const PESOS = [
+  ["Projeto em equipe", 60, 5],
+  ["Produções em sala e missões", 15, 3],
+  ["Participação e colaboração", 25, 1]
+];
+
+const RUBRICA = [
+  ["Escuta das pessoas", 20, "O problema é real, veio de conversas com pessoas e a persona combina com o que foi ouvido."],
+  ["Experiência e caminho", 20, "O caminho principal é claro e completo, com mensagens de erro e de vazio fáceis de entender."],
+  ["Aparência e organização", 15, "Guia de estilo aplicado, telas organizadas, cores e letras consistentes."],
+  ["Acessibilidade", 15, "Bom contraste, botões grandes, nomes para leitor de tela, letra legível, linguagem simples."],
+  ["Funcionamento", 15, "Protótipo navegável no FlutterFlow, sem botões sem destino, com pelo menos 1 integração com API."],
+  ["Apresentação e evolução", 15, "A história é clara e mostra o que a equipe aprendeu e mudou. Avalia-se clareza, não oratória perfeita."]
+];
+
+const NIVEIS = [
+  ["Excelente", "90–100% dos pontos do critério"],
+  ["Bom", "70–89%"],
+  ["Em desenvolvimento", "50–69%"],
+  ["Ainda não atingido", "abaixo de 50% (com chance de refazer na aula seguinte)"]
+];
+
+const TEMAS = [
+  "Agendamento para pequenos negócios do bairro (salão, manicure, oficina, marmitaria)",
+  "Informações do posto de saúde: dias de vacina, documentos necessários, horários",
+  "Vagas de emprego e bicos na região",
+  "Divulgação de serviços de trabalhadores autônomos (diaristas, pedreiros, costureiras)",
+  "Lembrete de remédios e consultas para idosos",
+  "Feira, hortas comunitárias e produtores locais vendendo direto",
+  "Doações e trocas entre vizinhos (roupas, móveis, alimentos)",
+  "Cursos gratuitos e oportunidades de estudo na cidade",
+  "Controle de gastos da casa e contas do mês",
+  "Segurança digital: como reconhecer golpes antes de clicar"
+];
+
+const PRINCIPIOS = [
+  ["Tudo acontece no laboratório", "Nenhuma tarefa exige computador ou internet em casa. As missões da semana são de observar, conversar e contar."],
+  ["Equipes que misturam idades", "Cada equipe de 4 pessoas junta jovens e adultos e tem pelo menos uma pessoa maior de 18 anos (idealmente duas) como titular da conta do FlutterFlow."],
+  ["Falar vale tanto quanto escrever", "Relatos orais, áudios e digitação por voz são registros válidos. Ninguém é obrigado a ler em voz alta."],
+  ["Linguagem simples", "Todo termo em inglês aparece com tradução e exemplo do dia a dia. Veja o glossário."],
+  ["Problemas do território", "Os projetos partem de situações do bairro, da família e do trabalho das próprias pessoas da turma."],
+  ["Minuto digital", "As aulas começam ensinando uma habilidade básica de computador que será usada naquele dia."],
+  ["Aula que se sustenta sozinha", "Toda aula começa com um resumo rápido e cada equipe tem uma pasta compartilhada. Quem faltou consegue retomar."],
+  ["Duplas de ajuda e monitores", "Quem tem mais facilidade ajuda quem está começando, e isso conta na nota de participação."],
+  ["Modelos prontos", "O professor prepara modelos (slides, quadros, planilhas) para ninguém travar diante de uma tela em branco."],
+  ["Sempre um plano B", "Cada dinâmica tem uma versão sem internet, usando programas instalados no computador."]
+];
+
+const CHECKLIST = [
+  "Testar a internet do laboratório com vários computadores ao mesmo tempo.",
+  "Abrir o FlutterFlow em alguns computadores e verificar se o desempenho é aceitável (navegador Chrome atualizado).",
+  "Instalar o LibreOffice, o diagrams.net para computador e o Colour Contrast Analyser como plano B sem internet.",
+  "Instalar o NVDA (Windows) ou verificar se o Orca funciona (Linux) para a aula 11.",
+  "Confirmar se há projetor, quadro e caixas de som.",
+  "Criar a pasta da turma no Google Drive (ou uma pasta compartilhada na rede do laboratório) com subpastas por equipe.",
+  "Preparar os modelos das dinâmicas e um pendrive com prints e arquivos essenciais.",
+  "Na matrícula ou na primeira aula, perguntar quem tem e-mail, celular e acesso à internet, sem constranger ninguém.",
+  "Verificar com a coordenação as regras para menores de idade: uso de contas, autorização para entrevistas, fotos e vídeos.",
+  "Confirmar a idade dos alunos para formar equipes com pelo menos uma pessoa maior de 18 anos, por causa dos termos de uso do FlutterFlow.",
+  "Criar um grupo de avisos no WhatsApp em que só o professor envia mensagens, e combinar outro canal para dúvidas."
+];
+
+const FERRAMENTAS = [
+  ["Post-its e quadros", "Excalidraw (sem cadastro) ou Padlet", "LibreOffice Draw ou Impress"],
+  ["Documentos", "Google Docs (com digitação por voz)", "LibreOffice Writer"],
+  ["Planilhas e modelo de dados", "Google Sheets", "LibreOffice Calc"],
+  ["Slides e protótipo clicável", "Google Slides ou Canva", "LibreOffice Impress"],
+  ["Fluxos de telas", "diagrams.net (draw.io)", "diagrams.net para computador"],
+  ["Formulários e SUS", "Google Forms", "Planilha com fórmula no Calc"],
+  ["Protótipo de aplicativo", "FlutterFlow (plano gratuito, titular maior de 18 anos)", "Continuar no protótipo em slides"],
+  ["Leitor de tela", "NVDA ou Narrador (Windows), Orca (Linux)", "Funcionam sem internet"],
+  ["Contraste de cores", "Verificador de contraste da WebAIM", "Colour Contrast Analyser (instalado)"],
+  ["Gravação de tela", "Barra de Jogo do Windows ou gravador do Ubuntu", "Funcionam sem internet"]
+];
+
+const GLOSSARIO = [
+  ["UX (experiência do usuário)", "Como a pessoa se sente e se sai usando um produto, do começo ao fim."],
+  ["UI (interface)", "A parte que a gente vê e toca: telas, botões, cores, textos."],
+  ["Persona", "Personagem que representa um grupo real de usuários."],
+  ["Jornada do usuário", "O caminho completo que a pessoa percorre para conseguir algo."],
+  ["Fluxo (user flow)", "A sequência de telas para terminar uma tarefa no aplicativo."],
+  ["Wireframe", "Rascunho de tela, sem cores, mostrando onde fica cada coisa."],
+  ["Protótipo", "Versão de teste do aplicativo, que dá para clicar."],
+  ["Design Thinking", "Jeito de resolver problemas começando pelas pessoas."],
+  ["Brainstorm", "Chuva de ideias."],
+  ["Card sorting", "Atividade em que pessoas agrupam cartões para mostrar como organizariam as coisas."],
+  ["Heurística", "Regra prática para avaliar se algo é fácil de usar."],
+  ["Dark pattern", "Truque de design que engana a pessoa."],
+  ["Acessibilidade", "Garantir que todas as pessoas consigam usar, inclusive pessoas com deficiência."],
+  ["Leitor de tela", "Programa que lê em voz alta o que aparece na tela."],
+  ["Low-code", "Ferramenta para criar sistemas com pouco código, arrastando peças."],
+  ["Backend", "A parte do sistema que fica “nos bastidores”: servidor e banco de dados."],
+  ["API", "Combinado que permite que dois sistemas conversem."],
+  ["JSON", "Formato de texto para organizar informações em nome e valor."],
+  ["Endpoint", "O endereço exato para onde o aplicativo manda um pedido."],
+  ["MVP", "Produto Mínimo Viável: a menor versão que já ajuda e ensina algo."],
+  ["Lean Canvas", "Quadro de uma página que resume o projeto."],
+  ["Pitch", "Apresentação curta de um projeto."],
+  ["Feedback", "Retorno, opinião sobre o que foi feito."],
+  ["Template", "Modelo pronto para preencher."]
+];
+
+const RESERVA = [
+  ["Pior ideia possível", "15 min", "Chuva de ideias ao contrário: pensar nas piores soluções e depois inverter cada uma. Oral, sem materiais."],
+  ["Teste dos 5 segundos", "15 min", "Projetar uma tela por 5 segundos e perguntar o que a pessoa lembra e para que serve o aplicativo."],
+  ["Semáforo com as mãos", "5 min", "Checagem de entendimento: mão aberta “entendi”, mão meio fechada “mais ou menos”, punho fechado “não entendi”."],
+  ["Roda de histórias", "20 min", "Pessoas contam uma experiência boa ou ruim com um serviço (banco, posto, ônibus). Ótimo para valorizar os adultos da turma."],
+  ["Remova uma tela", "20 min", "Cada equipe precisa tirar uma tela do fluxo sem perder nenhuma função."],
+  ["Apresentação de elevador", "15 min", "Explicar o projeto em 1 minuto para um colega que finge estar com pressa."],
+  ["Adivinhe o ícone", "10 min", "Projetar ícones sem texto e perguntar o significado. Mostra por que rótulos importam."],
+  ["Quiz de mãos levantadas", "10 min", "Revisão da aula anterior com perguntas de verdadeiro ou falso respondidas com a mão."],
+  ["Troca de personas", "20 min", "As equipes trocam de persona e olham o próprio fluxo com os olhos de outra pessoa."],
+  ["Mural de prints", "Contínuo", "Uma pasta compartilhada onde a turma guarda prints de telas boas e ruins encontradas durante o curso."]
+];
+
+const RECURSOS = [
+  ["Leituras em português", [
+    ["Design Thinking: inovação em negócios — Vianna et al. (MJV), distribuído gratuitamente pela editora", ""],
+    ["Não me faça pensar — Steve Krug", ""],
+    ["O design do dia a dia — Don Norman", ""],
+    ["A startup enxuta — Eric Ries", ""]
+  ]],
+  ["Sites e diretrizes", [
+    ["Design System do gov.br", "https://www.gov.br/ds"],
+    ["Material Design 3", "https://m3.material.io"],
+    ["Laws of UX (em inglês, com imagens)", "https://lawsofux.com"],
+    ["Nielsen Norman Group (em inglês)", "https://www.nngroup.com"],
+    ["WCAG 2.2 (W3C)", "https://www.w3.org/TR/WCAG22/"]
+  ]],
+  ["Ferramentas gratuitas", [
+    ["Excalidraw", "https://excalidraw.com"],
+    ["diagrams.net", "https://www.drawio.com"],
+    ["LibreOffice", "https://www.libreoffice.org"],
+    ["NVDA (leitor de tela)", "https://www.nvaccess.org"],
+    ["Verificador de contraste WebAIM", "https://webaim.org/resources/contrastchecker/"],
+    ["ViaCEP", "https://viacep.com.br"],
+    ["BrasilAPI", "https://brasilapi.com.br"],
+    ["Documentação do FlutterFlow", "https://docs.flutterflow.io"]
+  ]]
+];
+
+</script>
+<script>
+(function(){
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const $ = id => document.getElementById(id);
+  const modOf = id => MODULOS.find(m => m.id === id);
+  const recebe = {5:"E1",7:"E2",9:"E3",12:"E4",14:"E5",17:"E6"};
+
+  $("strip").innerHTML = AULAS.map(a =>
+    `<a href="#aula-${a.n}" class="bg${a.mod}${a.h===2?' short':''}" aria-label="Aula ${a.n}: ${esc(a.titulo)}"><b>${a.n}</b><small>${esc(a.curto)}</small></a>`).join("");
+  $("legend").innerHTML = MODULOS.map(m => `<span><i class="bg${m.id}"></i>${m.id}. ${esc(m.nome)}</span>`).join("");
+
+  $("principios").innerHTML = PRINCIPIOS.map(p => `<div><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p></div>`).join("");
+
+  $("modtable").querySelector("tbody").innerHTML = MODULOS.map(m => {
+    const hrs = AULAS.filter(a => a.mod === m.id).reduce((s,a) => s + a.h, 0);
+    return `<tr><td><span class="dot d${m.id}"></span>${esc(m.nome)}</td><td>${m.aulas}</td><td>${hrs} h</td></tr>`;
+  }).join("") + `<tr><td><b>Total</b></td><td>17</td><td><b>${AULAS.reduce((s,a)=>s+a.h,0)} h</b></td></tr>`;
+
+  const digitalCurto = d => d ? esc(d.split(/[.:(]/)[0]) : "—";
+  $("crono").querySelector("tbody").innerHTML = AULAS.map(a =>
+    `<tr><td class="num"><span class="dot d${a.mod}"></span>${a.n}</td><td>__/__</td><td><a href="#aula-${a.n}">${esc(a.titulo)}</a> <span style="color:var(--muted)">(${a.h} h)</span></td><td>${digitalCurto(a.digital)}</td><td>${recebe[a.n] || "—"}</td></tr>`).join("");
+
+  let html = "", lastMod = 0;
+  AULAS.forEach(a => {
+    const m = modOf(a.mod);
+    if (a.mod !== lastMod){
+      lastMod = a.mod;
+      html += `<div class="modhead"><h3><span class="dot d${m.id}"></span>Módulo ${m.id}: ${esc(m.nome)}</h3><span>Aulas ${m.aulas}</span></div>`;
+    }
+    const id = `aula-${a.n}`;
+    const tabs = [["roteiro","Roteiro"],["slides",`Slides (${a.slides.length})`],["dinamica","Dinâmica"],["tarefa","Produção e missão"]];
+    const t = a.tarefa;
+    html += `<article class="aula" id="${id}" style="--mc:var(--m${a.mod})">
+      <div class="aula-head">
+        <div class="aula-n" aria-hidden="true">${a.n}</div>
+        <div><div class="aula-meta">Aula ${a.n} de 17, ${a.h} horas</div><h4>${esc(a.titulo)}</h4></div>
+      </div>
+      <div class="obj"><b>Objetivos de aprendizagem</b><ul>${a.objetivos.map(o=>`<li>${esc(o)}</li>`).join("")}</ul></div>
+      ${a.digital ? `<div class="digital"><b>Minuto digital:</b> ${esc(a.digital)}</div>` : ""}
+      <div class="tabs" role="tablist" aria-label="Detalhes da aula ${a.n}">
+        ${tabs.map((tb,i)=>`<button role="tab" id="${id}-t-${tb[0]}" aria-controls="${id}-p-${tb[0]}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${tb[1]}</button>`).join("")}
+      </div>
+      <div class="panel" role="tabpanel" id="${id}-p-roteiro" aria-labelledby="${id}-t-roteiro">
+        <div class="ptitle">Roteiro</div>
+        <div class="agenda">${a.roteiro.map(r=>`<div class="t">${esc(r[0])}</div><div>${esc(r[1])}</div>`).join("")}</div>
+      </div>
+      <div class="panel" role="tabpanel" id="${id}-p-slides" aria-labelledby="${id}-t-slides" hidden>
+        <div class="ptitle">Slides</div>
+        <div class="slides">${a.slides.map((s,i)=>`<div class="slide"><h5>${esc(s[0])}</h5><p>${esc(s[1])}</p><span class="sn">${i+1}</span></div>`).join("")}</div>
+      </div>
+      <div class="panel" role="tabpanel" id="${id}-p-dinamica" aria-labelledby="${id}-t-dinamica" hidden>
+        <div class="ptitle">Dinâmica</div>
+        <div class="dyn-meta"><span><b>${esc(a.dinamica.nome)}</b></span><span>Duração: ${esc(a.dinamica.duracao)}</span></div>
+        <p style="font-size:15px"><b>Recursos:</b> ${esc(a.dinamica.recursos)}</p>
+        <ol class="steps">${a.dinamica.passos.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="planb"><b>Plano B:</b> ${esc(a.planoB)}</div>
+      </div>
+      <div class="panel task" role="tabpanel" id="${id}-p-tarefa" aria-labelledby="${id}-t-tarefa" hidden>
+        <div class="ptitle">Produção e missão</div>
+        <h5>${esc(t.titulo)}</h5>
+        <div class="tipo">${esc(t.tipo)}</div>
+        <div class="twocol">
+          <div><h6>No laboratório</h6><p>${esc(t.lab)}</p></div>
+          <div><h6>Missão da semana (sem computador)</h6><p>${esc(t.missao)}</p></div>
+        </div>
+        <div class="ent"><b>Entrega:</b> ${esc(t.entrega)}</div>
+      </div>
+      <div class="note"><b>Dica para o professor:</b> ${esc(a.dica)}</div>
+    </article>`;
+  });
+  $("aulaslist").innerHTML = html;
+
+  document.querySelectorAll('[role="tablist"]').forEach(list => {
+    const btns = [...list.querySelectorAll('[role="tab"]')];
+    const select = (b, focus) => {
+      btns.forEach(x => {
+        const on = x === b;
+        x.setAttribute("aria-selected", on);
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+      });
+      if (focus) b.focus();
+    };
+    btns.forEach((b,i) => {
+      b.addEventListener("click", () => select(b));
+      b.addEventListener("keydown", e => {
+        let j = null;
+        if (e.key === "ArrowRight") j = (i+1) % btns.length;
+        if (e.key === "ArrowLeft") j = (i-1+btns.length) % btns.length;
+        if (e.key === "Home") j = 0;
+        if (e.key === "End") j = btns.length-1;
+        if (j !== null){ e.preventDefault(); select(btns[j], true); }
+      });
+    });
+  });
+
+  $("expand").addEventListener("click", e => {
+    const on = document.body.classList.toggle("all-open");
+    e.currentTarget.setAttribute("aria-pressed", on);
+    e.currentTarget.textContent = on ? "Voltar às abas" : "Mostrar tudo aberto";
+  });
+
+  $("temas").innerHTML = TEMAS.map(x=>`<li>${esc(x)}</li>`).join("");
+  $("entregas").querySelector("tbody").innerHTML = ENTREGAS.map(e=>`<tr><td class="num">${e[0]}</td><td>${esc(e[1])}</td><td>${e[2]}</td><td>${e[3]}</td></tr>`).join("")
+    + `<tr><td></td><td><b>Total do projeto</b></td><td></td><td><b>60%</b></td></tr>`;
+
+  const pesos = $("pesos");
+  pesos.setAttribute("aria-label", PESOS.map(p => `${p[0]} ${p[1]} por cento`).join(", "));
+  pesos.innerHTML = PESOS.map(p => `<div class="bg${p[2]}" style="flex:${p[1]}">${esc(p[0])} ${p[1]}%</div>`).join("");
+
+  $("rubrica").querySelector("tbody").innerHTML = RUBRICA.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td class="num">${r[1]}</td><td>${esc(r[2])}</td></tr>`).join("")
+    + `<tr><td><b>Total</b></td><td class="num">${RUBRICA.reduce((s,r)=>s+r[1],0)}</td><td></td></tr>`;
+  $("niveis").querySelector("tbody").innerHTML = NIVEIS.map(n=>`<tr><td><b>${esc(n[0])}</b></td><td>${esc(n[1])}</td></tr>`).join("");
+
+  $("checklist").innerHTML = CHECKLIST.map(c=>`<li>${esc(c)}</li>`).join("");
+  $("ferramentas").querySelector("tbody").innerHTML = FERRAMENTAS.map(f=>`<tr><td><b>${esc(f[0])}</b></td><td>${esc(f[1])}</td><td>${esc(f[2])}</td></tr>`).join("");
+  $("gloss").innerHTML = GLOSSARIO.map(g=>`<div><dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd></div>`).join("");
+
+  $("reservalist").innerHTML = RESERVA.map(r=>`<div class="res"><h3>${esc(r[0])}</h3><div class="dur">${esc(r[1])}</div><p>${esc(r[2])}</p></div>`).join("");
+
+  $("recursoscols").innerHTML = RECURSOS.map(g =>
+    `<div><h3>${esc(g[0])}</h3><ul class="plain">${g[1].map(i => i[1] ? `<li><a href="${esc(i[1])}" target="_blank" rel="noopener">${esc(i[0])}</a></li>` : `<li>${esc(i[0])}</li>`).join("")}</ul></div>`).join("");
+
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch(e){}
+  if (saved) root.setAttribute("data-theme", saved);
+  $("themebtn").addEventListener("click", () => {
+    const cur = root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

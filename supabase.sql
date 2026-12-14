@@ -1,7 +1,7 @@
 -- ============================================================
 -- Sistema de aulas: tabelas e regras de segurança
 -- Cole no Supabase: SQL Editor > New query > Run
--- ANTES DE RODAR: troque SEU_EMAIL_AQUI (3 lugares no bloco "professor") pelo e-mail que
+-- ANTES DE RODAR: troque matheus.couto@hotmail.com (3 lugares no bloco "professor") pelo e-mail que
 -- você vai usar para entrar no painel. Use sempre o mesmo e-mail.
 -- ============================================================
 
@@ -27,10 +27,10 @@ grant insert on public.resultados to anon;
 -- Professor: só quem entrar com o seu e-mail lê e apaga.
 drop policy if exists "professor le" on public.resultados;
 create policy "professor le" on public.resultados for select to authenticated
-  using ((auth.jwt() ->> 'email') = 'SEU_EMAIL_AQUI');
+  using ((auth.jwt() ->> 'email') = 'matheus.couto@hotmail.com');
 drop policy if exists "professor apaga" on public.resultados;
 create policy "professor apaga" on public.resultados for delete to authenticated
-  using ((auth.jwt() ->> 'email') = 'SEU_EMAIL_AQUI');
+  using ((auth.jwt() ->> 'email') = 'matheus.couto@hotmail.com');
 grant select, delete on public.resultados to authenticated;
 
 -- Prints das telas: pasta privada, até 3 MB por imagem.
@@ -43,7 +43,7 @@ create policy "alunos enviam prints" on storage.objects for insert to anon
   with check (bucket_id = 'prints');
 drop policy if exists "professor le prints" on storage.objects;
 create policy "professor le prints" on storage.objects for select to authenticated
-  using (bucket_id = 'prints' and (auth.jwt() ->> 'email') = 'SEU_EMAIL_AQUI');
+  using (bucket_id = 'prints' and (auth.jwt() ->> 'email') = 'matheus.couto@hotmail.com');
 drop policy if exists "professor apaga prints" on storage.objects;
 create policy "professor apaga prints" on storage.objects for delete to authenticated
-  using (bucket_id = 'prints' and (auth.jwt() ->> 'email') = 'SEU_EMAIL_AQUI');
+  using (bucket_id = 'prints' and (auth.jwt() ->> 'email') = 'matheus.couto@hotmail.com');

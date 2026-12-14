@@ -1,0 +1,18 @@
+﻿Aula;Data;Horas;Tema;Conteúdo da ementa;O que a turma faz
+1;;3;Boas-vindas e o que é experiência do usuário;Experiência do usuário;"Compara telas de aplicativos antigos e atuais; forma as equipes"
+2;;3;Problemas reais e levantamento de requisitos;Requisitos e problemas reais;Pratica entrevistas em trios e escreve histórias de usuário
+3;;3;Design Thinking: entender as pessoas;Design Thinking;Organiza as descobertas em mural digital e cria a persona
+4;;3;Design Thinking: ideias e prioridades;Design Thinking;Gera ideias, compara concorrentes e define prioridades
+5;;3;Jornada do usuário e fluxos;Jornada do usuário;Encena a jornada e monta a jornada e os fluxos no computador
+6;;3;Regras de ouro da experiência, confiança e textos claros;Experiência do usuário;Procura erros em telas reais e discute truques enganosos e golpes
+7;;3;Arquitetura de aplicativos móveis;Arquitetura de aplicativos móveis;Organiza as telas do app e monta o modelo de dados em planilha
+8;;3;Rascunhos de tela e protótipo clicável;Wireframes e prototipação;Desenha as telas no computador e liga uma na outra
+9;;3;Design de interfaces e guia de estilo;Design de interfaces;Refaz uma tela mal resolvida e define cores e letras do projeto
+10;;3;Protótipo no FlutterFlow;Wireframes e prototipação;Monta as telas no FlutterFlow em revezamento
+11;;3;Acessibilidade;Acessibilidade;Usa leitor de tela, só teclado e zoom, e revisa o próprio protótipo
+12;;3;Avaliação de interfaces;Avaliação de interfaces;Avalia o protótipo de outra equipe e prepara o teste com usuários
+13;;3;Testes com usuários;Avaliação de interfaces;Testa com pessoas reais e corrige o protótipo
+14;;3;Integração com APIs;Integração com APIs;Busca endereço pelo CEP no navegador e dentro do protótipo
+15;;3;O que é um MVP;Esboço de um MVP;Define o que entra e o que fica de fora do aplicativo
+16;;3;Reta final e ensaio;Esboço de um MVP;Termina o protótipo e ensaia a apresentação
+17;;2;Apresentações finais;Esboço de um MVP;Apresenta o aplicativo para convidados
