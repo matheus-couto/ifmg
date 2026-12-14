@@ -90,3 +90,9 @@ create table public.conclusoes (user_id uuid not null default auth.uid() referen
 -- bucket privado 'avatares' (1 MB, imagens): aluno envia/lê/apaga só na pasta <uid>/, professor lê tudo.
 -- (o SQL completo está no histórico de migrações do projeto Supabase)
 grant select on public.perfis to authenticated;
+
+-- ===== Notas (migrations aplicadas via MCP) =====
+-- comunidade_presenca_avisos_avaliacoes: perfis_publicos, avisos, presencas, feedback_aula, avaliacoes, posts,
+--   comentarios, curtidas, denuncias + bucket privado 'comunidade'; RLS com (select public.eh_professor()).
+-- perfis_publicos_professor: coluna 'professor' + trigger sincroniza_perfil.
+-- Edge function 'admin-alunos' (verify_jwt=false; valida app_metadata.papel='professor'): acoes atualizar/excluir.

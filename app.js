@@ -67,7 +67,8 @@
     cabecalho();
     $('admin').hidden = U.papel !== 'professor';
     var p = lerProg(); prog = {}; EXS.forEach(function (e) { prog[e.id] = p[e.id] || []; aplica(e.id, prog[e.id]); });
-    carregar().then(function () { mostra(location.hash.replace('#', '') || 'aulas'); });
+    Comunidade.usuario(U); Comunidade.verifica(); clearInterval(window._cv); window._cv = setInterval(function () { if (!document.hidden && $('v-comunidade').hidden) Comunidade.verifica(); }, 90000);
+    carregar().then(function () { mostra(location.hash.replace('#', '') || 'aulas'); Extras.inicia(U, aulas, function (ref) { mostra(ref); }); });
     carregaDuvidas();
   }
   function chave() { return 'aula-prog-' + U.id; }
@@ -150,9 +151,9 @@
 
   // ===== navegação
   function mostra(v) {
-    var ids = ['aulas', 'ex1', 'ex2', 'quiz', 'duvidas', 'perfil']; if (ids.indexOf(v) < 0) v = 'aulas';
+    var ids = ['aulas', 'ex1', 'ex2', 'quiz', 'duvidas', 'perfil', 'comunidade']; if (ids.indexOf(v) < 0) v = 'aulas';
     ids.forEach(function (i) { $('v-' + i).hidden = i !== v; });
-    var aba = (v === 'duvidas' || v === 'perfil') ? v : 'aulas'; if (v === 'perfil') abrePerfil();
+    var aba = (v === 'duvidas' || v === 'perfil' || v === 'comunidade') ? v : 'aulas'; if (v === 'perfil') abrePerfil(); if (v === 'comunidade') Comunidade.abre(); else Comunidade.fecha(); if (v === 'ex1' || v === 'ex2') carregaMeus(v);
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === aba); });
     try { history.replaceState(null, '', '#' + v); } catch (e) {}
     window.scrollTo(0, 0);
@@ -218,20 +219,56 @@
     });
   });
   document.querySelectorAll('[data-envia]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-envia'); clearTimeout(timers[id]); enviaProg(id); }); });
-  // print
+  // prints (vários por vez, com lista dos já enviados e avaliação do professor)
+  var MAXP = 5;
+  function limpaPrints(id) { var i = $('parq-' + id); i.value = ''; i.dispatchEvent(new Event('change')); }
   document.querySelectorAll('[data-parq]').forEach(function (inp) {
-    inp.addEventListener('change', function () { var id = inp.getAttribute('data-parq'), f = inp.files[0], im = $('prev-' + id); if (!f) { im.hidden = true; return; } im.src = URL.createObjectURL(f); im.hidden = false; });
+    inp.addEventListener('change', function () {
+      var id = inp.getAttribute('data-parq'), f = inp.files, box = $('prevs-' + id); box.innerHTML = '';
+      if (f.length > MAXP) { API.toast('Escolha no máximo ' + MAXP + ' imagens por vez.', 'err'); limpaPrints(id); return; }
+      Array.prototype.forEach.call(f, function (x) { var im = document.createElement('img'); im.src = URL.createObjectURL(x); im.alt = 'Prévia do print'; box.appendChild(im); });
+    });
+  });
+  var STATUS = { visto: ['✓ Visto pelo professor', 'ok'], ajustar: ['Precisa de ajustes', 'aj'] };
+  function carregaMeus(id) {
+    var box = $('meus-' + id); if (!box) return;
+    Promise.all([API.listar('resultados', 'tipo=eq.print&ref=eq.' + id + '&select=id,arquivo,criado_em&order=criado_em.desc'), API.listar('avaliacoes', 'select=resultado_id,status,comentario')]).then(function (r) {
+      var av = {}; (r[1] || []).forEach(function (a) { av[a.resultado_id] = a; }); var l = r[0] || [];
+      $('meusT-' + id).textContent = l.length ? 'Meus prints desta montagem (' + l.length + ')' : 'Meus prints desta montagem';
+      box.innerHTML = l.map(function (p, k) {
+        var a = av[p.id], st = a ? STATUS[a.status] : null;
+        return '<figure class="mp"><button type="button" class="mp-i" data-k="' + k + '" aria-label="Ampliar print"><span class="pth-ph">Carregando…</span></button><figcaption><small>' + dh(p.criado_em) + '</small>' + (st ? '<span class="chip st ' + st[1] + '">' + st[0] + '</span>' : '<span class="chip st">Aguardando análise</span>') + (a && a.comentario ? '<p class="mp-c">“' + esc(a.comentario) + '”</p>' : '') + '<button type="button" class="link mp-x" data-del="' + p.id + '" data-arq="' + esc(p.arquivo) + '">Apagar</button></figcaption></figure>';
+      }).join('') || '<p class="vazio">Você ainda não enviou prints desta montagem.</p>';
+      l.forEach(function (p, k) { var b = box.querySelector('.mp-i[data-k="' + k + '"]'); API.url('prints', p.arquivo).then(function (u) { var im = document.createElement('img'); im.alt = 'Print enviado'; im.src = u; b.innerHTML = ''; b.appendChild(im); }).catch(function () { b.textContent = 'Indisponível'; }); });
+      box._l = l;
+    }).catch(function (e) { if (!expirou(e)) box.innerHTML = '<p class="msg err">Não foi possível carregar seus prints (' + esc(e.message) + ').</p>'; });
+  }
+  document.querySelectorAll('.meus').forEach(function (box) {
+    var id = box.id.replace('meus-', '');
+    box.addEventListener('click', function (ev) {
+      var i = ev.target.closest('.mp-i'), d = ev.target.closest('[data-del]');
+      if (i) { Lb.abre((box._l || []).map(function (p) { return { path: p.arquivo, titulo: 'Meu print', sub: dh(p.criado_em) }; }), +i.getAttribute('data-k')); }
+      else if (d) { API.confirma('Apagar este print?', 'O professor não verá mais esta imagem.', 'Apagar', true).then(function (ok) { if (!ok) return; API.apagar('resultados', d.getAttribute('data-del')).then(function () { API.removerArquivo('prints', d.getAttribute('data-arq')).catch(function () {}); API.toast('Print apagado.'); carregaMeus(id); }).catch(function (e) { API.toast('Não foi possível apagar: ' + e.message, 'err'); }); }); }
+    });
   });
   document.querySelectorAll('[data-penv]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var id = b.getAttribute('data-penv'), f = $('parq-' + id).files[0];
-      if (!f) { msg('pmsg-' + id, 'Escolha uma imagem primeiro.', 'err'); return; }
-      b.disabled = true; msg('pmsg-' + id, 'Enviando…');
-      API.comprimir(f, 1280).then(function (blob) {
-        var path = U.id + '/' + id + '-' + Date.now() + '.jpg';
-        return API.enviarArquivo('prints', path, blob).then(function () { return API.inserir('resultados', { nome: U.nome, turma: U.turma, tipo: 'print', ref: id, dados: {}, arquivo: path }); });
-      }).then(function () { msg('pmsg-' + id, 'Print enviado às ' + hora() + ' ✓', 'ok'); $('parq-' + id).value = ''; $('parq-' + id).dispatchEvent(new Event('change')); $('prev-' + id).hidden = true; })
-        .catch(function (e) { if (!expirou(e)) msg('pmsg-' + id, 'Não enviou: ' + e.message, 'err'); }).then(function () { b.disabled = false; });
+      var id = b.getAttribute('data-penv'), f = Array.prototype.slice.call($('parq-' + id).files);
+      if (!f.length) { msg('pmsg-' + id, 'Escolha pelo menos uma imagem.', 'err'); return; }
+      b.disabled = true; var n = 0, falhou = null;
+      f.reduce(function (cadeia, arq, i) {
+        return cadeia.then(function () {
+          msg('pmsg-' + id, 'Enviando ' + (i + 1) + ' de ' + f.length + '…');
+          return API.comprimir(arq, 1280).then(function (blob) {
+            var path = U.id + '/' + id + '-' + Date.now() + '-' + i + '.jpg';
+            return API.enviarArquivo('prints', path, blob).then(function () { return API.inserir('resultados', { nome: U.nome, turma: U.turma, tipo: 'print', ref: id, dados: {}, arquivo: path }); });
+          }).then(function () { n++; });
+        });
+      }, Promise.resolve()).catch(function (e) { falhou = e; }).then(function () {
+        b.disabled = false;
+        if (n) { msg('pmsg-' + id, n + (n === 1 ? ' print enviado' : ' prints enviados') + ' às ' + hora() + ' ✓' + (falhou ? ' (' + (f.length - n) + ' não enviado(s): ' + falhou.message + ')' : ''), falhou ? 'err' : 'ok'); API.toast(n + (n === 1 ? ' print enviado ✓' : ' prints enviados ✓')); limpaPrints(id); carregaMeus(id); }
+        else if (!expirou(falhou)) msg('pmsg-' + id, 'Não enviou: ' + (falhou && falhou.message), 'err');
+      });
     });
   });
 

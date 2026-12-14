@@ -10,7 +10,7 @@
     U = API.usuario(); var prof = U && U.papel === 'professor';
     $('login').hidden = !!U; $('painel').hidden = !prof; $('semperm').hidden = !(U && !prof);
     $('quem').textContent = U ? U.nome : ''; API.avatar($('av'), U ? U.nome : '?', U ? U.avatar : '');
-    if (prof) { aba(location.hash.replace('#', '') || 'res'); carregaAulas().then(carregaRes); carregaDuv(); }
+    if (prof) { aba(location.hash.replace('#', '') || 'geral'); carregaAulas().then(carregaRes); carregaDuv(); document.dispatchEvent(new CustomEvent('prof-pronto')); }
   }
   function expirou(e) { if (e && e.status === 401) { API.sair(); tela(); msg('lmsg', 'Sessão expirada. Entre de novo.', 'err'); return true; } return false; }
   $('entrar').addEventListener('click', function () {
@@ -18,7 +18,7 @@
       .catch(function (e) { msg('lmsg', 'Não foi possível entrar: ' + e.message, 'err'); });
   });
   document.querySelectorAll('.sair').forEach(function (b) { b.addEventListener('click', function () { API.sair(); tela(); }); });
-  function aba(id) { document.querySelectorAll('.aba').forEach(function (s) { s.hidden = s.id !== 'aba-' + id; }); document.querySelectorAll('.tabs button[data-aba]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === id); }); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
+  function aba(id) { document.querySelectorAll('.aba').forEach(function (s) { s.hidden = s.id !== 'aba-' + id; }); document.querySelectorAll('.tabs button[data-aba]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === id); }); document.dispatchEvent(new CustomEvent('aba', { detail: id })); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
   document.querySelectorAll('.tabs button[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba(b.getAttribute('data-aba')); }); });
 
   // ===== resultados
@@ -32,7 +32,7 @@
     ]).then(function (r) {
       dados = r[0]; concl = r[1]; perf = {}; (r[2] || []).forEach(function (x) { perf[x.user_id] = x; }); msg('pmsg', 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' • ' + dados.length + ' registros');
       var ts = {}; dados.forEach(function (x) { ts[x.turma] = 1; }); var cur = $('fturma').value;
-      $('fturma').innerHTML = '<option value="">Todas as turmas</option>' + Object.keys(ts).sort().map(function (t) { return '<option>' + esc(t) + '</option>'; }).join(''); if (ts[cur]) $('fturma').value = cur; renderRes(); renderPrints();
+      $('fturma').innerHTML = '<option value="">Todas as turmas</option>' + Object.keys(ts).sort().map(function (t) { return '<option>' + esc(t) + '</option>'; }).join(''); if (ts[cur]) $('fturma').value = cur; renderRes();
     }).catch(function (e) { if (!expirou(e)) msg('pmsg', 'Erro ao carregar: ' + e.message, 'err'); });
   }
   function agrupa() {
@@ -51,52 +51,6 @@
   // ===== prints (galeria e visualizador)
   function rotulo(r) { return r === 'ex1' ? 'Montagem 1' : r === 'ex2' ? 'Montagem 2' : (r || 'Print'); }
   function urlPrint(path) { return urls[path] ? Promise.resolve(urls[path]) : API.urlAssinada('prints', path).then(function (u) { urls[path] = u; return u; }); }
-  var Lb = (function () {
-    var lista = [], i = 0, box;
-    function monta() {
-      box = document.createElement('div'); box.className = 'lb'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Visualizador de imagens');
-      box.innerHTML = '<div class="lb-top"><div class="lb-cap"><b id="lbT"></b><span id="lbS"></span></div><a class="btn sec mini" id="lbBaixa" download>Baixar</a><a class="btn sec mini" id="lbAbre" target="_blank" rel="noopener">Abrir em nova aba</a><button class="btn mini" id="lbFecha" type="button">Fechar</button></div><button class="lb-nav ant" id="lbAnt" type="button" aria-label="Anterior">‹</button><div class="lb-img"><img id="lbImg" alt="Print do aluno"><p id="lbMsg"></p></div><button class="lb-nav prox" id="lbProx" type="button" aria-label="Próximo">›</button><div class="lb-pos" id="lbPos"></div>';
-      document.body.appendChild(box);
-      $('lbFecha').addEventListener('click', fecha); $('lbAnt').addEventListener('click', function () { vai(-1); }); $('lbProx').addEventListener('click', function () { vai(1); });
-      box.addEventListener('click', function (e) { if (e.target === box || e.target.className === 'lb-img') fecha(); });
-      document.addEventListener('keydown', function (e) { if (box.hidden) return; if (e.key === 'Escape') fecha(); else if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); });
-    }
-    function fecha() { box.hidden = true; document.body.style.overflow = ''; }
-    function vai(d) { i = (i + d + lista.length) % lista.length; mostra(); }
-    function mostra() {
-      var it = lista[i]; $('lbT').textContent = it.titulo; $('lbS').textContent = it.sub; $('lbPos').textContent = (i + 1) + ' de ' + lista.length;
-      $('lbAnt').hidden = $('lbProx').hidden = lista.length < 2; $('lbImg').removeAttribute('src'); $('lbMsg').textContent = 'Carregando…';
-      var meu = i; urlPrint(it.path).then(function (u) {
-        if (meu !== i) return; $('lbImg').src = u; $('lbMsg').textContent = ''; $('lbAbre').href = u; $('lbBaixa').href = u + (u.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(API.slug(it.titulo + '-' + it.sub) + '.jpg');
-      }).catch(function () { $('lbMsg').textContent = 'Não foi possível abrir esta imagem.'; });
-    }
-    return { abre: function (l, n) { if (!box) monta(); lista = l; i = Math.max(0, n); box.hidden = false; document.body.style.overflow = 'hidden'; mostra(); $('lbFecha').focus(); } };
-  })();
-  function renderPrints() {
-    var ps = dados.filter(function (x) { return x.tipo === 'print'; });
-    var turmas = {}, alunos = {}, refs = {}; ps.forEach(function (x) { var pf = perf[x.user_id]; turmas[(pf && pf.turma) || x.turma] = 1; alunos[x.user_id] = (pf && pf.nome) || x.nome; refs[x.ref] = 1; });
-    function opts(id, ph, o) { var cur = $(id).value; $(id).innerHTML = '<option value="">' + ph + '</option>' + o; if (cur) $(id).value = cur; if ($(id).value !== cur) $(id).value = ''; }
-    opts('pfTurma', 'Todas as turmas', Object.keys(turmas).sort().map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join(''));
-    opts('pfAluno', 'Todos os alunos', Object.keys(alunos).sort(function (a, b) { return alunos[a].localeCompare(alunos[b], 'pt-BR'); }).map(function (k) { return '<option value="' + k + '">' + esc(alunos[k]) + '</option>'; }).join(''));
-    opts('pfRef', 'Todas as atividades', Object.keys(refs).sort().map(function (r) { return '<option value="' + esc(r) + '">' + esc(rotulo(r)) + '</option>'; }).join(''));
-    var ft = $('pfTurma').value, fa = $('pfAluno').value, fr = $('pfRef').value;
-    var l = ps.filter(function (x) { var pf = perf[x.user_id], tu = (pf && pf.turma) || x.turma; return (!ft || tu === ft) && (!fa || x.user_id === fa) && (!fr || x.ref === fr); });
-    $('nprints').textContent = ps.length ? ' (' + ps.length + ')' : '';
-    $('pfCont').textContent = l.length + (l.length === 1 ? ' print' : ' prints') + (l.length !== ps.length ? ' de ' + ps.length : '');
-    var lb = l.map(function (x) { var pf = perf[x.user_id]; return { path: x.arquivo, titulo: ((pf && pf.nome) || x.nome) + ' • ' + ((pf && pf.turma) || x.turma), sub: rotulo(x.ref) + ' • ' + fmt(x.criado_em) }; });
-    $('pgrid').innerHTML = l.map(function (x, k) {
-      var pf = perf[x.user_id], nome = (pf && pf.nome) || x.nome;
-      return '<figure class="pc"><button class="pth" type="button" data-k="' + k + '" aria-label="Abrir print de ' + esc(nome) + '"><span class="pth-ph">Carregando…</span></button><figcaption><span class="av mdp" data-pa="' + k + '"></span><span><b>' + esc(nome) + '</b><small>' + esc(rotulo(x.ref)) + ' • ' + fmt(x.criado_em) + '</small></span></figcaption></figure>';
-    }).join('') || '<p class="vazio">Nenhum print enviado ainda.</p>';
-    l.forEach(function (x, k) {
-      var pf = perf[x.user_id]; API.avatar(document.querySelector('[data-pa="' + k + '"]'), (pf && pf.nome) || x.nome, pf && pf.avatar);
-      var b = document.querySelector('.pth[data-k="' + k + '"]');
-      urlPrint(x.arquivo).then(function (u) { var im = document.createElement('img'); im.alt = ''; im.src = u; b.innerHTML = ''; b.appendChild(im); }).catch(function () { b.innerHTML = '<span class="pth-ph">Não foi possível abrir</span>'; });
-    });
-    document.querySelectorAll('.pth').forEach(function (b) { b.addEventListener('click', function () { Lb.abre(lb, +b.getAttribute('data-k')); }); });
-  }
-  ['pfTurma', 'pfAluno', 'pfRef'].forEach(function (id) { $(id).addEventListener('change', renderPrints); });
-  $('pfAtual').addEventListener('click', function () { carregaRes(); });
   function pg(a, r) { var p = a.prog[r]; return p ? p.feitos.length + '/' + p.total : '–'; }
   function feitasDe(a) { return concl.filter(function (c) { return c.user_id === a.id && !c.automatica; }); }
   function renderRes() {
