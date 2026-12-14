@@ -84,3 +84,9 @@ create table public.atividades (id uuid primary key default gen_random_uuid(), a
 create table public.conclusoes (user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, atividade_id uuid not null references public.atividades(id) on delete cascade, automatica boolean not null default false, concluido_em timestamptz not null default now(), primary key (user_id, atividade_id));
 -- RLS: logados leem aulas/atividades (visíveis); professor gerencia; aluno lê/marca/desmarca só as suas conclusões; professor lê todas.
 -- Quem se cadastra recebe como concluídas as atividades das aulas anteriores a 14/12/2026 (função marcar_anteriores + trigger ao_cadastrar em auth.users).
+
+-- ===== Perfis e fotos de perfil (migração perfis_e_avatares)
+-- perfis: espelho de nome/turma/foto do cadastro (preenchido por trigger em auth.users); aluno vê o próprio, professor vê todos.
+-- bucket privado 'avatares' (1 MB, imagens): aluno envia/lê/apaga só na pasta <uid>/, professor lê tudo.
+-- (o SQL completo está no histórico de migrações do projeto Supabase)
+grant select on public.perfis to authenticated;
