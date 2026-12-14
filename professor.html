@@ -25,71 +25,119 @@ fieldset.q.certo{background:#F0F9F4;border-color:#A7D7B8}fieldset.q.errado{backg
 .nota{font-size:30px;font-weight:700;color:var(--teal)}.prev{max-width:240px;border-radius:12px;border:1px solid #E5E7EB;margin-top:10px;display:block}
 .st{font-size:13px;color:var(--gr);margin-left:auto}.st.ok{color:#1F7A3F}.st.err{color:#B91C1C}
 footer{padding:10px 20px 40px;color:var(--gr);font-size:13px}
-table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid #E5E7EB;padding:8px 10px;text-align:left}th{background:var(--teal);color:#fff;position:sticky;top:0}tr.lin{cursor:pointer}tr.lin:hover{background:#E6F2F0}.tw{overflow:auto;max-height:70vh;border:1px solid #E5E7EB;border-radius:10px}
-.gal{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0;width:200px}figure img{width:100%;border-radius:10px;border:1px solid #E5E7EB;cursor:zoom-in}figcaption{font-size:13px;color:var(--gr)}.com{background:#F3F4F6;border-radius:8px;padding:8px 12px}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar select{width:auto}
-</style></head><body><header><div class="w"><h1>Painel do professor</h1><p>Resultados dos alunos</p></div></header>
+.tabs2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs2 button{background:#E6F2F0;color:var(--teal);border:0;border-radius:18px;padding:7px 14px;font-weight:700;cursor:pointer}.tabs2 button.on{background:var(--teal);color:#fff}
+.mat h3{margin:18px 0 6px}.mat ul{list-style:none;padding:0;margin:0}.mat li{padding:8px 0;border-bottom:1px solid #EEF0F2;display:flex;gap:10px;align-items:center}.mat li a,.mat li button.lnk{color:#2457C5;font-weight:700;background:none;border:0;cursor:pointer;font:inherit;text-decoration:underline;padding:0;text-align:left}
+.cx{display:flex;gap:8px;flex-wrap:wrap}.alt{display:flex;gap:6px;margin-bottom:14px}.alt button{flex:1}
+.duv{border:1px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-bottom:10px;background:#fff}.duv .meta{font-size:13px;color:var(--gr)}.duv .resp{background:#F0F9F4;border-left:4px solid #1F7A3F;padding:8px 12px;border-radius:6px;margin-top:8px}.duv.pend{border-left:5px solid var(--or)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid #E5E7EB;padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--teal);color:#fff;position:sticky;top:0}tr.lin{cursor:pointer}tr.lin:hover{background:#E6F2F0}.tw{overflow:auto;max-height:70vh;border:1px solid #E5E7EB;border-radius:10px}
+.gal{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0;width:200px}figure img{width:100%;border-radius:10px;border:1px solid #E5E7EB;cursor:zoom-in}figcaption{font-size:13px;color:var(--gr)}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar select{width:auto}.mini{padding:4px 10px;font-size:13px;margin:0}</style></head><body>
+<header><div class="w"><h1>Painel do professor</h1><p>Resultados, dúvidas e material • <a href="./" style="color:#BFE3DE">Área do aluno</a></p></div></header>
 <main><div id="cfg" class="erro" hidden><b>Sistema ainda não configurado.</b> Preencha o arquivo config.js.</div>
-<section id="login" class="card"><h2>Entrar</h2><label class="f" for="email">E-mail</label><input type="email" id="email" autocomplete="username"><label class="f" for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password"><p class="msg err" id="lmsg"></p><button class="btn" id="entrar" type="button">Entrar</button></section>
-<section id="painel" hidden><div class="card"><div class="bar"><select id="fturma" aria-label="Turma"><option value="">Todas as turmas</option></select><button class="btn sec" id="atualiza" type="button" style="margin:0">Atualizar</button><button class="btn sec" id="csv" type="button" style="margin:0">Baixar planilha (CSV)</button><button class="btn sec" id="sair" type="button" style="margin:0">Sair</button></div><p class="msg" id="pmsg"></p>
-<div class="tw"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Ex. 1</th><th>Ex. 2</th><th>Quiz</th><th>Prints</th><th>Msgs</th><th>Última atividade</th></tr></thead><tbody id="tb"></tbody></table></div></div>
-<div class="card" id="det" hidden></div></section></main>
+<section id="login" class="card" style="max-width:520px;margin:0 auto"><h2>Entrar</h2><label class="f" for="email">E-mail</label><input type="email" id="email" autocomplete="username"><label class="f" for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password"><p class="msg" id="lmsg"></p><button class="btn" id="entrar" type="button">Entrar</button></section>
+<section id="semperm" class="card erro" hidden><b>Esta conta não é de professor.</b> <button class="btn sec mini sair" type="button">Sair</button></section></main>
+<div id="painel" hidden><nav><div class="w"><button data-aba="res">Resultados</button><button data-aba="duv">Dúvidas<span id="npend"></span></button><button data-aba="mat">Material</button><button class="sair" type="button" style="margin-left:auto;background:none;color:#2457C5;text-decoration:underline">Sair</button></div></nav><main>
+<section id="aba-res" class="aba"><div class="card"><div class="bar"><select id="fturma" aria-label="Turma"><option value="">Todas as turmas</option></select><button class="btn sec mini" id="atualiza" type="button">Atualizar</button><button class="btn sec mini" id="csv" type="button">Baixar planilha (CSV)</button></div><p class="msg" id="pmsg"></p>
+<div class="tw"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Mont. 1</th><th>Mont. 2</th><th>Quiz</th><th>Prints</th><th>Última atividade</th></tr></thead><tbody id="tb"></tbody></table></div></div><div class="card" id="det" hidden></div></section>
+<section id="aba-duv" class="aba" hidden><div class="card"><div class="bar"><select id="fduv"><option value="pend">Só sem resposta</option><option value="todas">Todas</option></select><button class="btn sec mini" id="atDuv" type="button">Atualizar</button></div><div id="duvs"></div></div></section>
+<section id="aba-mat" class="aba" hidden><div class="card"><h2>Adicionar material</h2><label class="f" for="mtit">Título</label><input type="text" id="mtit" maxlength="120"><label class="f" for="mcat">Categoria</label><input type="text" id="mcat" list="cats" maxlength="60" placeholder="Ex.: Slides das aulas"><datalist id="cats"></datalist>
+<label class="f" for="marq">Arquivo (até 45 MB)</label><input type="file" id="marq"><label class="f" for="mlink">ou um link</label><input type="text" id="mlink" placeholder="https://..."><p class="msg" id="mmsg"></p><button class="btn" id="madd" type="button">Adicionar</button></div>
+<div class="card"><h2>Material publicado</h2><div class="tw" id="mlist"></div></div></section></main></div>
 <script src="config.js"></script><script src="comum.js"></script><script>(function(){
 function $(i){return document.getElementById(i)}
-var tok=null,dados=[],urls={};
-try{tok=sessionStorage.getItem('prof-tok')}catch(e){}
-if(!API.configurado())$('cfg').hidden=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(d){return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function tela(){$('login').hidden=!!tok;$('painel').hidden=!tok;if(tok)carregar()}
+function msg(id,t,c){var e=$(id);e.textContent=t;e.className='msg'+(c?' '+c:'')}
+var U=null,dados=[],urls={};
+if(!API.configurado())$('cfg').hidden=false;
+function tela(){
+  U=API.usuario();
+  $('login').hidden=!!U;$('painel').hidden=!(U&&U.papel==='professor');$('semperm').hidden=!(U&&U.papel!=='professor');
+  if(U&&U.papel==='professor'){aba('res');carregaRes();carregaDuv();carregaMat()}
+}
+function expirou(e){if(e&&e.status===401){API.sair();tela();msg('lmsg','Sessão expirada. Entre de novo.','err');return true}return false}
 $('entrar').addEventListener('click',function(){
-  $('lmsg').textContent='Entrando…';
-  API.login($('email').value.trim(),$('senha').value).then(function(j){tok=j.access_token;try{sessionStorage.setItem('prof-tok',tok)}catch(e){}$('senha').value='';$('lmsg').textContent='';tela()})
-   .catch(function(e){$('lmsg').textContent='Não foi possível entrar. Confira e-mail e senha. ('+e.message+')'})});
-$('sair').addEventListener('click',function(){tok=null;try{sessionStorage.removeItem('prof-tok')}catch(e){}tela()});
-$('atualiza').addEventListener('click',carregar);$('fturma').addEventListener('change',render);
-function carregar(){
-  $('pmsg').textContent='Carregando…';
-  API.listar(tok).then(function(r){dados=r;$('pmsg').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' • '+r.length+' registros';
+  msg('lmsg','Entrando…');API.entrar($('email').value.trim(),$('senha').value).then(function(){$('senha').value='';msg('lmsg','');tela()})
+   .catch(function(e){msg('lmsg','Não foi possível entrar: '+e.message,'err')})});
+document.querySelectorAll('.sair').forEach(function(b){b.addEventListener('click',function(){API.sair();tela()})});
+function aba(id){document.querySelectorAll('.aba').forEach(function(s){s.hidden=s.id!=='aba-'+id});document.querySelectorAll('nav button[data-aba]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-aba')===id)})}
+document.querySelectorAll('nav button[data-aba]').forEach(function(b){b.addEventListener('click',function(){aba(b.getAttribute('data-aba'))})});
+// ===== resultados
+$('atualiza').addEventListener('click',carregaRes);$('fturma').addEventListener('change',renderRes);
+function carregaRes(){
+  msg('pmsg','Carregando…');
+  API.listar('resultados','select=id,user_id,nome,turma,email,tipo,ref,dados,arquivo,criado_em&order=criado_em.desc&limit=5000').then(function(r){dados=r;msg('pmsg','Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' • '+r.length+' registros');
     var ts={};r.forEach(function(x){ts[x.turma]=1});var cur=$('fturma').value;
-    $('fturma').innerHTML='<option value="">Todas as turmas</option>'+Object.keys(ts).sort().map(function(t){return '<option>'+esc(t)+'</option>'}).join('');
-    if(ts[cur])$('fturma').value=cur;render()})
-   .catch(function(e){if(e.status===401||e.status===403){tok=null;try{sessionStorage.removeItem('prof-tok')}catch(x){}tela();$('lmsg').textContent='Sessão expirada. Entre de novo.'}else $('pmsg').textContent='Erro ao carregar: '+e.message})}
+    $('fturma').innerHTML='<option value="">Todas as turmas</option>'+Object.keys(ts).sort().map(function(t){return '<option>'+esc(t)+'</option>'}).join('');if(ts[cur])$('fturma').value=cur;renderRes()})
+   .catch(function(e){if(!expirou(e))msg('pmsg','Erro ao carregar: '+e.message,'err')})}
 function agrupa(){
   var m={},t=$('fturma').value;
   dados.forEach(function(x){if(t&&x.turma!==t)return;
-    var k=API.slug(x.nome)+'|'+API.slug(x.turma),a=m[k]||(m[k]={nome:x.nome,turma:x.turma,prog:{},quiz:null,prints:[],coms:[],ultima:x.criado_em,ids:[]});
+    var a=m[x.user_id]||(m[x.user_id]={nome:x.nome,turma:x.turma,email:x.email,prog:{},quiz:null,prints:[],ultima:x.criado_em,ids:[]});
     a.ids.push(x.id);if(x.criado_em>a.ultima)a.ultima=x.criado_em;
     if(x.tipo==='progresso'&&!a.prog[x.ref])a.prog[x.ref]=x.dados;
     else if(x.tipo==='quiz'){if(!a.quiz)a.quiz={ult:x.dados,melhor:x.dados.nota};else if(x.dados.nota>a.quiz.melhor)a.quiz.melhor=x.dados.nota}
-    else if(x.tipo==='print')a.prints.push(x);else if(x.tipo==='comentario')a.coms.push(x)});
+    else if(x.tipo==='print')a.prints.push(x)});
   return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')})}
-function pg(a,ref){var p=a.prog[ref];return p?p.feitos.length+'/'+p.total:'–'}
-function render(){
-  var lista=agrupa();window._lista=lista;
-  $('tb').innerHTML=lista.map(function(a,i){
-    return '<tr data-i="'+i+'" class="lin"><td>'+esc(a.nome)+'</td><td>'+esc(a.turma)+'</td><td>'+pg(a,'ex1')+'</td><td>'+pg(a,'ex2')+'</td><td>'+(a.quiz?a.quiz.ult.nota+'/'+a.quiz.ult.total+(a.quiz.melhor!==a.quiz.ult.nota?' (melhor '+a.quiz.melhor+')':''):'–')+'</td><td>'+a.prints.length+'</td><td>'+a.coms.length+'</td><td>'+fmt(a.ultima)+'</td></tr>'}).join('')||'<tr><td colspan="8">Nenhum resultado ainda.</td></tr>';
-  document.querySelectorAll('.lin').forEach(function(tr){tr.addEventListener('click',function(){detalhe(+tr.getAttribute('data-i'))})});
-  $('det').hidden=true}
+function pg(a,r){var p=a.prog[r];return p?p.feitos.length+'/'+p.total:'–'}
+function renderRes(){
+  var l=agrupa();window._l=l;
+  $('tb').innerHTML=l.map(function(a,i){return '<tr class="lin" data-i="'+i+'"><td>'+esc(a.nome)+'<br><small>'+esc(a.email)+'</small></td><td>'+esc(a.turma)+'</td><td>'+pg(a,'ex1')+'</td><td>'+pg(a,'ex2')+'</td><td>'+(a.quiz?a.quiz.ult.nota+'/'+a.quiz.ult.total+(a.quiz.melhor!==a.quiz.ult.nota?' (melhor '+a.quiz.melhor+')':''):'–')+'</td><td>'+a.prints.length+'</td><td>'+fmt(a.ultima)+'</td></tr>'}).join('')||'<tr><td colspan="7">Nenhum resultado ainda.</td></tr>';
+  document.querySelectorAll('.lin').forEach(function(tr){tr.addEventListener('click',function(){detalhe(+tr.getAttribute('data-i'))})});$('det').hidden=true}
 function detalhe(i){
-  var a=window._lista[i],h='<h3>'+esc(a.nome)+' • '+esc(a.turma)+'</h3>';
-  h+='<p>Exercício 1: <b>'+pg(a,'ex1')+'</b> • Exercício 2: <b>'+pg(a,'ex2')+'</b>'+(a.quiz?' • Quiz: <b>'+a.quiz.ult.nota+'/'+a.quiz.ult.total+'</b>':'')+'</p>';
-  if(a.coms.length)h+='<h4>Mensagens</h4>'+a.coms.map(function(c){return '<p class="com"><b>'+esc(c.ref)+'</b> • '+fmt(c.criado_em)+'<br>'+esc(c.dados.texto||'')+'</p>'}).join('');
+  var a=window._l[i],h='<h3>'+esc(a.nome)+' • '+esc(a.turma)+'</h3><p>'+esc(a.email)+'<br>Montagem 1: <b>'+pg(a,'ex1')+'</b> • Montagem 2: <b>'+pg(a,'ex2')+'</b>'+(a.quiz?' • Quiz: <b>'+a.quiz.ult.nota+'/'+a.quiz.ult.total+'</b>':'')+'</p>';
   if(a.prints.length)h+='<h4>Prints</h4><div class="gal" id="gal"></div>';
-  h+='<p><button class="btn sec" id="apagaAl" type="button">Apagar todos os dados deste aluno</button></p>';
+  h+='<p><button class="btn sec" id="apagaAl" type="button">Apagar os resultados deste aluno</button></p>';
   $('det').innerHTML=h;$('det').hidden=false;$('det').scrollIntoView({behavior:'smooth'});
-  a.prints.forEach(function(p){
-    var box=document.createElement('figure');box.innerHTML='<figcaption>'+esc(p.ref)+' • '+fmt(p.criado_em)+'</figcaption>';$('gal').appendChild(box);
-    (urls[p.arquivo]?Promise.resolve(urls[p.arquivo]):API.urlAssinada(tok,p.arquivo).then(function(u){urls[p.arquivo]=u;return u}))
+  a.prints.forEach(function(p){var box=document.createElement('figure');box.innerHTML='<figcaption>'+esc(p.ref)+' • '+fmt(p.criado_em)+'</figcaption>';$('gal').appendChild(box);
+    (urls[p.arquivo]?Promise.resolve(urls[p.arquivo]):API.urlAssinada('prints',p.arquivo).then(function(u){urls[p.arquivo]=u;return u}))
      .then(function(u){var im=document.createElement('img');im.src=u;im.alt='Print de '+a.nome;im.addEventListener('click',function(){window.open(u,'_blank')});box.insertBefore(im,box.firstChild)})
-     .catch(function(){box.innerHTML+='<p>Não foi possível abrir a imagem.</p>'})});
-  $('apagaAl').addEventListener('click',function(){
-    if(!confirm('Apagar todos os registros de '+a.nome+'? Isso não pode ser desfeito. (Os arquivos de imagem continuam no Storage.)'))return;
-    Promise.all(a.ids.map(function(id){return API.apagar(tok,id)})).then(carregar).catch(function(e){alert('Erro: '+e.message)})});
+     .catch(function(){box.innerHTML+='<p>Não foi possível abrir.</p>'})});
+  $('apagaAl').addEventListener('click',function(){if(!confirm('Apagar os resultados de '+a.nome+'? Não dá para desfazer. (A conta do aluno continua.)'))return;
+    Promise.all(a.ids.map(function(id){return API.apagar('resultados',id)})).then(carregaRes).catch(function(e){alert('Erro: '+e.message)})});
 }
 $('csv').addEventListener('click',function(){
-  var L=[['Nome','Turma','Exercicio 1 (passos)','Exercicio 2 (passos)','Quiz (ultima nota)','Quiz (melhor nota)','Prints','Mensagens','Ultima atividade']];
-  agrupa().forEach(function(a){L.push([a.nome,a.turma,pg(a,'ex1'),pg(a,'ex2'),a.quiz?a.quiz.ult.nota:'',a.quiz?a.quiz.melhor:'',a.prints.length,a.coms.length,fmt(a.ultima)])});
+  var L=[['Nome','E-mail','Turma','Montagem 1 (passos)','Montagem 2 (passos)','Quiz (ultima nota)','Quiz (melhor nota)','Prints','Ultima atividade']];
+  agrupa().forEach(function(a){L.push([a.nome,a.email,a.turma,pg(a,'ex1'),pg(a,'ex2'),a.quiz?a.quiz.ult.nota:'',a.quiz?a.quiz.melhor:'',a.prints.length,fmt(a.ultima)])});
   var csv='\uFEFF'+L.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
   var b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='resultados.csv';a.click();URL.revokeObjectURL(u)});
+// ===== dúvidas
+var duv=[];
+$('fduv').addEventListener('change',renderDuv);$('atDuv').addEventListener('click',carregaDuv);
+function carregaDuv(){API.listar('duvidas','select=*&order=criado_em.desc&limit=1000').then(function(r){duv=r;renderDuv()}).catch(function(e){if(!expirou(e))$('duvs').innerHTML='<p class="msg err">Erro: '+esc(e.message)+'</p>'})}
+function renderDuv(){
+  var so=$('fduv').value==='pend',l=duv.filter(function(d){return !so||!d.resposta}),pend=duv.filter(function(d){return !d.resposta}).length;
+  $('npend').textContent=pend?' ('+pend+')':'';
+  $('duvs').innerHTML=l.map(function(d){return '<div class="duv'+(d.resposta?'':' pend')+'" data-id="'+d.id+'"><div class="meta"><b>'+esc(d.nome)+'</b> • '+esc(d.turma)+' • '+esc(d.email)+' • '+esc(d.ref)+' • '+fmt(d.criado_em)+'</div><div>'+esc(d.texto)+'</div>'+
+    '<label class="f">Resposta</label><textarea maxlength="2000">'+esc(d.resposta||'')+'</textarea><button class="btn mini rsp" type="button">Salvar resposta</button> <button class="btn sec mini apg" type="button">Apagar</button> <span class="msg"></span></div>'}).join('')||'<p>Nenhuma dúvida.</p>';
+  document.querySelectorAll('#duvs .duv').forEach(function(el){var id=el.getAttribute('data-id'),m=el.querySelector('.msg');
+    el.querySelector('.rsp').addEventListener('click',function(){var t=el.querySelector('textarea').value.trim();if(!t){m.textContent='Escreva a resposta.';return}
+      API.atualizar('duvidas',id,{resposta:t,respondido_em:new Date().toISOString()}).then(carregaDuv).catch(function(e){m.textContent='Erro: '+e.message})});
+    el.querySelector('.apg').addEventListener('click',function(){if(confirm('Apagar esta dúvida?'))API.apagar('duvidas',id).then(carregaDuv).catch(function(e){m.textContent='Erro: '+e.message})})})}
+// ===== material
+var mats=[];
+function carregaMat(){API.listar('materiais','select=*&order=ordem.asc,criado_em.asc').then(function(r){mats=r;renderMat()}).catch(function(e){if(!expirou(e))$('mlist').innerHTML='<p class="msg err">Erro: '+esc(e.message)+'</p>'})}
+function renderMat(){
+  var cats={};mats.forEach(function(m){cats[m.categoria]=1});$('cats').innerHTML=Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">'}).join('');
+  $('mlist').innerHTML='<table><thead><tr><th>Título</th><th>Categoria</th><th>Origem</th><th>Aparece p/ alunos</th><th></th></tr></thead><tbody>'+mats.map(function(m){return '<tr data-id="'+m.id+'"><td>'+esc(m.titulo)+'</td><td>'+esc(m.categoria)+'</td><td>'+(m.arquivo?'Arquivo enviado':'Link/arquivo do site')+'</td><td>'+(m.visivel?'Sim':'Não')+'</td><td><button class="btn sec mini ren" type="button">Renomear</button> <button class="btn sec mini cat" type="button">Categoria</button> <button class="btn sec mini vis" type="button">'+(m.visivel?'Ocultar':'Mostrar')+'</button> <button class="btn sec mini del" type="button">Apagar</button></td></tr>'}).join('')+'</tbody></table>';
+  document.querySelectorAll('#mlist tr[data-id]').forEach(function(tr){var id=tr.getAttribute('data-id'),m=mats.filter(function(x){return x.id===id})[0];
+    function ok(p){return p.then(carregaMat).catch(function(e){alert('Erro: '+e.message)})}
+    tr.querySelector('.ren').addEventListener('click',function(){var t=prompt('Novo título:',m.titulo);if(t&&t.trim().length>1)ok(API.atualizar('materiais',id,{titulo:t.trim()}))});
+    tr.querySelector('.cat').addEventListener('click',function(){var t=prompt('Nova categoria:',m.categoria);if(t&&t.trim().length>1)ok(API.atualizar('materiais',id,{categoria:t.trim()}))});
+    tr.querySelector('.vis').addEventListener('click',function(){ok(API.atualizar('materiais',id,{visivel:!m.visivel}))});
+    tr.querySelector('.del').addEventListener('click',function(){
+      if(!confirm('Apagar "'+m.titulo+'" da lista?'+(m.arquivo?' O arquivo enviado também será apagado.':' (Se for arquivo do site, ele continua no repositório do GitHub.)')))return;
+      (m.arquivo?API.removerArquivo('material',m.arquivo).catch(function(){}):Promise.resolve()).then(function(){return ok(API.apagar('materiais',id))})})})}
+$('madd').addEventListener('click',function(){
+  var t=$('mtit').value.trim(),c=$('mcat').value.trim(),f=$('marq').files,link=$('mlink').value.trim();
+  if(t.length<2||c.length<2){msg('mmsg','Preencha título e categoria.','err');return}
+  if(!f.length&&!link){msg('mmsg','Escolha um arquivo ou cole um link.','err');return}
+  var b=$('madd');b.disabled=true;msg('mmsg','Enviando…');
+  var ordem=mats.reduce(function(a,m){return Math.max(a,m.ordem)},0)+1,p;
+  if(f.length){var path=Date.now()+'-'+API.nomeArquivo(f[0].name);
+    p=API.enviarArquivo('material',path,f[0]).then(function(){return API.inserir('materiais',{titulo:t,categoria:c,arquivo:path,ordem:ordem})})}
+  else p=API.inserir('materiais',{titulo:t,categoria:c,url:link,ordem:ordem});
+  p.then(function(){msg('mmsg','Adicionado ✓','ok');$('mtit').value='';$('marq').value='';$('mlink').value='';carregaMat()})
+   .catch(function(e){msg('mmsg','Erro: '+e.message,'err')}).then(function(){b.disabled=false});
+});
 tela();
 })();</script></body></html>
