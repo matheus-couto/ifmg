@@ -104,16 +104,64 @@
       img.src = u;
     });
   }
-  var avCache = {};
+  var cacheUrl = {};
+  /* URL assinada com cache (50 min) */
+  function url(bucket, path) {
+    var k = bucket + '/' + path, c = cacheUrl[k];
+    if (c && c.exp > Date.now()) return Promise.resolve(c.u);
+    return urlAssinada(bucket, path).then(function (u) { cacheUrl[k] = { u: u, exp: Date.now() + 50 * 60 * 1000 }; return u; });
+  }
   /* Mostra a foto no elemento (círculo .av); sem foto, mostra a inicial do nome. */
   function avatar(el, nome, caminho) {
+    if (!el) return;
     var ini = String(nome || '?').trim().charAt(0).toUpperCase();
     el.textContent = ini; el.removeAttribute('data-foto');
-    if (!caminho) return;
-    var pronto = function (u) { if (el.getAttribute('data-c') !== caminho) return; el.textContent = ''; var im = document.createElement('img'); im.alt = ''; im.src = u; im.onerror = function () { el.textContent = ini; }; el.appendChild(im); el.setAttribute('data-foto', '1'); };
+    if (!caminho) { el.removeAttribute('data-c'); return; }
     el.setAttribute('data-c', caminho);
-    if (avCache[caminho]) { pronto(avCache[caminho]); return; }
-    urlAssinada('avatares', caminho).then(function (u) { avCache[caminho] = u; pronto(u); }).catch(function () {});
+    url('avatares', caminho).then(function (u) {
+      if (el.getAttribute('data-c') !== caminho) return;
+      el.textContent = ''; var im = document.createElement('img'); im.alt = ''; im.src = u; im.onerror = function () { el.textContent = ini; }; el.appendChild(im); el.setAttribute('data-foto', '1');
+    }).catch(function () {});
   }
-  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, atualizarPerfil: atualizarPerfil, quadrado: quadrado, avatar: avatar, removerArquivo: removerArquivo, comprimir: comprimir };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(d) { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+  function tempo(d) {
+    var s = Math.round((Date.now() - new Date(d).getTime()) / 1000);
+    if (s < 45) return 'agora'; if (s < 3600) return 'há ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'há ' + Math.round(s / 3600) + ' h';
+    if (s < 86400 * 7) return 'há ' + Math.round(s / 86400) + (Math.round(s / 86400) === 1 ? ' dia' : ' dias'); return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+  /* insere e devolve a linha criada */
+  function inserirRet(tabela, row) { return rest(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) }).then(function (r) { return r && r[0]; }); }
+  function upsert(tabela, row, conflito) { return rest(tabela + '?on_conflict=' + conflito, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify(row) }); }
+  function mudar(tabela, filtro, patch) { return rest(tabela + '?' + filtro, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); }
+  function edge(nome, corpo) {
+    return tok().then(function (t) { return fetch(C.SUPABASE_URL + '/functions/v1/' + nome, { method: 'POST', headers: hdr(t, { 'Content-Type': 'application/json' }), body: JSON.stringify(corpo) }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.erro || j.message || ('Erro ' + r.status)); e.status = r.status; throw e; } return j; }); });
+  }
+  /* aviso rápido no canto da tela */
+  function toast(texto, tipo) {
+    var box = document.getElementById('toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+    var t = document.createElement('div'); t.className = 'toast ' + (tipo || 'ok'); t.textContent = texto; box.appendChild(t);
+    setTimeout(function () { t.classList.add('sai'); setTimeout(function () { t.remove(); }, 300); }, tipo === 'err' ? 5000 : 2600);
+  }
+  /* caixas de diálogo próprias (no lugar de confirm/prompt) */
+  function dialogo(o) {
+    return new Promise(function (res) {
+      var ov = document.createElement('div'); ov.className = 'dlg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      var campo = o.campo ? (o.campo.longo ? '<textarea id="dlgC" maxlength="' + (o.campo.max || 500) + '" placeholder="' + esc(o.campo.dica || '') + '"></textarea>' : '<input type="text" id="dlgC" maxlength="' + (o.campo.max || 200) + '" placeholder="' + esc(o.campo.dica || '') + '" autocomplete="off">') : '';
+      ov.innerHTML = '<div class="dlg"><h3>' + esc(o.titulo || '') + '</h3>' + (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') + campo + '<div class="dlg-bt"><button type="button" class="btn sec mini" id="dlgN">' + esc(o.cancelar || 'Cancelar') + '</button><button type="button" class="btn mini' + (o.perigo ? ' perigo' : '') + '" id="dlgS">' + esc(o.ok || 'OK') + '</button></div></div>';
+      document.body.appendChild(ov); var c = ov.querySelector('#dlgC'), ok = ov.querySelector('#dlgS');
+      function fecha(v) { document.removeEventListener('keydown', tecla); ov.remove(); res(v); }
+      function valida() { if (o.exige && c) ok.disabled = c.value.trim().toLowerCase() !== String(o.exige).toLowerCase(); }
+      function tecla(e) { if (e.key === 'Escape') fecha(null); else if (e.key === 'Enter' && c && c.tagName === 'INPUT' && !ok.disabled) fecha(c.value.trim()); }
+      ov.querySelector('#dlgN').addEventListener('click', function () { fecha(null); });
+      ok.addEventListener('click', function () { fecha(c ? c.value.trim() : true); });
+      ov.addEventListener('click', function (e) { if (e.target === ov) fecha(null); });
+      document.addEventListener('keydown', tecla); if (c) { c.addEventListener('input', valida); valida(); c.focus(); } else ok.focus();
+    });
+  }
+  function confirma(titulo, texto, ok, perigo) { return dialogo({ titulo: titulo, texto: texto, ok: ok || 'Confirmar', perigo: perigo }).then(function (v) { return v === true; }); }
+  function pergunta(titulo, texto, dica, ok, longo) { return dialogo({ titulo: titulo, texto: texto, ok: ok || 'Enviar', campo: { dica: dica, longo: longo } }); }
+  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, url: url, esc: esc, fmt: fmt, tempo: tempo, inserirRet: inserirRet, upsert: upsert, mudar: mudar, edge: edge, toast: toast, dialogo: dialogo, confirma: confirma, pergunta: pergunta, atualizarPerfil: atualizarPerfil, quadrado: quadrado, avatar: avatar, removerArquivo: removerArquivo, comprimir: comprimir };
 })(window);
