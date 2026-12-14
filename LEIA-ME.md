@@ -1,21 +1,20 @@
 # Sistema de aulas
 
-- `index.html`: área do aluno (cadastro com e-mail, material, Montagem 1 e 2 com progresso, quiz, envio de print, dúvidas)
-- `professor.html`: painel do professor (resultados, prints, dúvidas com resposta, gerenciar material)
-- `aulas/`: arquivos do histórico (slides, exercícios, planejamento) listados no Material
-- `config.js`, `comum.js`, `supabase.sql`
+- `index.html`: área do aluno (aulas por data com as atividades dentro, progresso, montagens, quiz, dúvidas)
+- `professor.html`: painel do professor (resultados, dúvidas, aulas e material)
+- `estilo.css`, `app.js`, `prof.js`, `comum.js`, `config.js`
+- `aulas/`: arquivos do histórico (slides, exercícios, planejamento)
+- `supabase.sql`: registro das tabelas e regras
 
-## Ajustes no Supabase (Authentication)
-1. **Sign In / Providers > Email**: "Allow new users to sign up" LIGADO.
-2. Mesma tela: **"Confirm email" DESLIGADO**. Com ele ligado, o aluno só entra depois de clicar no link enviado por e-mail, e o envio padrão do Supabase aceita poucos e-mails por hora (trava numa turma inteira).
-3. Opcional: ligar "Leaked password protection" (exige plano pago).
+## Como funciona
+- O aluno cria conta (nome, turma, e-mail, senha). Quem se cadastra já recebe como concluídas as atividades das aulas anteriores a 14/12/2026; de 14/12 em diante fica tudo em aberto.
+- Cada aula tem data, título e atividades (slides, PDFs, montagens interativas e quiz). O aluno marca os materiais como feitos; montagem e quiz concluem sozinhos (todos os passos / nota enviada).
+- No painel: **Aulas e material** cria aulas, envia arquivos (até 45 MB) ou links, move atividades entre aulas, renomeia, oculta e apaga.
 
-## Dia a dia
-- Alunos criam conta em `https://matheus-couto.github.io/ifmg/` (nome, turma, e-mail, senha) e entram nas próximas vezes com e-mail e senha.
-- Você entra em `.../professor.html`. Abas: Resultados (com planilha CSV), Dúvidas (responda), Material (envie arquivos até 45 MB, links, renomear, mudar categoria, ocultar, apagar).
-- Esqueceu a senha de aluno? No Supabase, Authentication > Users, é possível redefinir.
+## Supabase (Authentication)
+- "Allow new users to sign up" LIGADO e "Confirm email" DESLIGADO (senão o Supabase limita os e-mails e a turma não consegue entrar).
+- Sua conta de professor: `app_metadata.papel = 'professor'` (só o servidor altera isso).
 
 ## Limites
-- Sem confirmação de e-mail, alguém pode se cadastrar com o e-mail de outra pessoa. Serve para a sala de aula.
-- O "Material" do histórico aponta para arquivos desta pasta `aulas/` (públicos, pois o repositório é público). Apagar da lista não apaga do GitHub. Arquivos enviados pelo painel ficam no Storage, privados, só para quem está logado.
-- Não coloque dados pessoais (CPF, por exemplo) em arquivos desta pasta.
+- Sem confirmação de e-mail, alguém pode se cadastrar com o e-mail de outra pessoa.
+- Arquivos da pasta `aulas/` são públicos (repositório público). Arquivos enviados pelo painel ficam privados no Storage. Não coloque dados pessoais (CPF) em nenhum deles.
