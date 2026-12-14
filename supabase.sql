@@ -76,3 +76,11 @@ create policy "professor apaga material" on storage.objects for delete to authen
 
 -- Tornar uma conta professor (só o servidor pode alterar app_metadata; o aluno não consegue):
 -- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"papel":"professor"}' where email = 'matheus.couto@hotmail.com';
+
+-- ============ Aulas, atividades e conclusões (versão com linha do tempo) ============
+-- (os dados iniciais das aulas foram inseridos pelo painel/SQL; aqui só a estrutura)
+create table public.aulas (id uuid primary key default gen_random_uuid(), data date not null, titulo text not null check (char_length(titulo) between 2 and 120), resumo text check (resumo is null or char_length(resumo) <= 300), visivel boolean not null default true, criado_em timestamptz not null default now());
+create table public.atividades (id uuid primary key default gen_random_uuid(), aula_id uuid references public.aulas(id) on delete set null, tipo text not null check (tipo in ('material','montagem','quiz')), titulo text not null check (char_length(titulo) between 2 and 120), ref text, url text, arquivo text, ordem integer not null default 0, visivel boolean not null default true, criado_em timestamptz not null default now(), check (tipo <> 'material' or url is not null or arquivo is not null), check (tipo = 'material' or ref is not null));
+create table public.conclusoes (user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, atividade_id uuid not null references public.atividades(id) on delete cascade, automatica boolean not null default false, concluido_em timestamptz not null default now(), primary key (user_id, atividade_id));
+-- RLS: logados leem aulas/atividades (visíveis); professor gerencia; aluno lê/marca/desmarca só as suas conclusões; professor lê todas.
+-- Quem se cadastra recebe como concluídas as atividades das aulas anteriores a 14/12/2026 (função marcar_anteriores + trigger ao_cadastrar em auth.users).

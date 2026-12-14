@@ -58,6 +58,8 @@
   }
   function inserir(tabela, row) { return rest(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); }
   function listar(tabela, q) { return rest(tabela + (q ? '?' + q : '')); }
+  function inserirIgnora(tabela, row) { return rest(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal,resolution=ignore-duplicates' }, body: JSON.stringify(row) }); }
+  function apagarFiltro(tabela, filtro) { return rest(tabela + '?' + filtro, { method: 'DELETE' }); }
   function atualizar(tabela, id, patch) { return rest(tabela + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); }
   function apagar(tabela, id) { return rest(tabela + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); }
   // ---- arquivos
@@ -85,5 +87,5 @@
       img.src = u;
     });
   }
-  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, removerArquivo: removerArquivo, comprimir: comprimir };
+  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, removerArquivo: removerArquivo, comprimir: comprimir };
 })(window);
