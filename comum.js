@@ -31,7 +31,7 @@
   function usuario() {
     var s = ler(); if (!s || !s.user) return null;
     var md = s.user.user_metadata || {};
-    return { id: s.user.id, email: s.user.email, nome: md.nome || s.user.email, turma: md.turma || '-', papel: (jwt(s.access_token).app_metadata || {}).papel || 'aluno' };
+    return { id: s.user.id, email: s.user.email, nome: md.nome || s.user.email, turma: md.turma || '-', avatar: md.avatar || '', papel: (jwt(s.access_token).app_metadata || {}).papel || 'aluno' };
   }
   function cadastrar(email, senha, nome, turma) {
     return fetch(C.SUPABASE_URL + '/auth/v1/signup', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ email: email, password: senha, data: { nome: nome, turma: turma } }) })
@@ -87,5 +87,33 @@
       img.src = u;
     });
   }
-  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, removerArquivo: removerArquivo, comprimir: comprimir };
+  function atualizarPerfil(dados, senha) {
+    var corpo = { data: dados }; if (senha) corpo.password = senha;
+    return tok().then(function (t) { return fetch(C.SUPABASE_URL + '/auth/v1/user', { method: 'PUT', headers: hdr(t, { 'Content-Type': 'application/json' }), body: JSON.stringify(corpo) }).then(check); })
+      .then(function (r) { return r.json(); }).then(function (u) { var s = ler(); if (s) { s.user = u; try { localStorage.setItem(SK, JSON.stringify(s)); } catch (e) {} } return u; });
+  }
+  function quadrado(file, lado) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var m = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = lado;
+        c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); b ? res(b) : rej(new Error('Não deu para preparar a foto.')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { rej(new Error('Esse arquivo não parece ser uma imagem.')); };
+      img.src = u;
+    });
+  }
+  var avCache = {};
+  /* Mostra a foto no elemento (círculo .av); sem foto, mostra a inicial do nome. */
+  function avatar(el, nome, caminho) {
+    var ini = String(nome || '?').trim().charAt(0).toUpperCase();
+    el.textContent = ini; el.removeAttribute('data-foto');
+    if (!caminho) return;
+    var pronto = function (u) { if (el.getAttribute('data-c') !== caminho) return; el.textContent = ''; var im = document.createElement('img'); im.alt = ''; im.src = u; im.onerror = function () { el.textContent = ini; }; el.appendChild(im); el.setAttribute('data-foto', '1'); };
+    el.setAttribute('data-c', caminho);
+    if (avCache[caminho]) { pronto(avCache[caminho]); return; }
+    urlAssinada('avatares', caminho).then(function (u) { avCache[caminho] = u; pronto(u); }).catch(function () {});
+  }
+  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, atualizarPerfil: atualizarPerfil, quadrado: quadrado, avatar: avatar, removerArquivo: removerArquivo, comprimir: comprimir };
 })(window);

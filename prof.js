@@ -4,12 +4,12 @@
   function fmt(d) { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
   function dbr(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function msg(id, t, c) { var e = $(id); e.textContent = t; e.className = 'msg' + (c ? ' ' + c : ''); }
-  var U = null, dados = [], concl = [], aulas = [], ativs = [], duv = [], urls = {};
+  var U = null, perf = {}, dados = [], concl = [], aulas = [], ativs = [], duv = [], urls = {};
   if (!API.configurado()) $('cfg').hidden = false;
   function tela() {
     U = API.usuario(); var prof = U && U.papel === 'professor';
     $('login').hidden = !!U; $('painel').hidden = !prof; $('semperm').hidden = !(U && !prof);
-    $('quem').textContent = U ? U.nome : ''; $('av').textContent = U ? U.nome.charAt(0).toUpperCase() : '';
+    $('quem').textContent = U ? U.nome : ''; API.avatar($('av'), U ? U.nome : '?', U ? U.avatar : '');
     if (prof) { aba(location.hash.replace('#', '') || 'res'); carregaAulas().then(carregaRes); carregaDuv(); }
   }
   function expirou(e) { if (e && e.status === 401) { API.sair(); tela(); msg('lmsg', 'Sessão expirada. Entre de novo.', 'err'); return true; } return false; }
@@ -27,11 +27,12 @@
     msg('pmsg', 'Carregando…');
     return Promise.all([
       API.listar('resultados', 'select=id,user_id,nome,turma,email,tipo,ref,dados,arquivo,criado_em&order=criado_em.desc&limit=5000'),
-      API.listar('conclusoes', 'select=user_id,atividade_id,automatica&limit=20000')
+      API.listar('conclusoes', 'select=user_id,atividade_id,automatica&limit=20000'),
+      API.listar('perfis', 'select=user_id,nome,turma,avatar,email&limit=5000').catch(function () { return []; })
     ]).then(function (r) {
-      dados = r[0]; concl = r[1]; msg('pmsg', 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' • ' + dados.length + ' registros');
+      dados = r[0]; concl = r[1]; perf = {}; (r[2] || []).forEach(function (x) { perf[x.user_id] = x; }); msg('pmsg', 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' • ' + dados.length + ' registros');
       var ts = {}; dados.forEach(function (x) { ts[x.turma] = 1; }); var cur = $('fturma').value;
-      $('fturma').innerHTML = '<option value="">Todas as turmas</option>' + Object.keys(ts).sort().map(function (t) { return '<option>' + esc(t) + '</option>'; }).join(''); if (ts[cur]) $('fturma').value = cur; renderRes();
+      $('fturma').innerHTML = '<option value="">Todas as turmas</option>' + Object.keys(ts).sort().map(function (t) { return '<option>' + esc(t) + '</option>'; }).join(''); if (ts[cur]) $('fturma').value = cur; renderRes(); renderPrints();
     }).catch(function (e) { if (!expirou(e)) msg('pmsg', 'Erro ao carregar: ' + e.message, 'err'); });
   }
   function agrupa() {
@@ -39,6 +40,7 @@
     dados.forEach(function (x) {
       if (t && x.turma !== t) return;
       var a = m[x.user_id] || (m[x.user_id] = { id: x.user_id, nome: x.nome, turma: x.turma, email: x.email, prog: {}, quiz: null, prints: [], ultima: x.criado_em, ids: [] });
+      var pf = perf[x.user_id]; if (pf) { a.nome = pf.nome || a.nome; a.turma = pf.turma || a.turma; a.avatar = pf.avatar || ''; }
       a.ids.push(x.id); if (x.criado_em > a.ultima) a.ultima = x.criado_em;
       if (x.tipo === 'progresso' && !a.prog[x.ref]) a.prog[x.ref] = x.dados;
       else if (x.tipo === 'quiz') { if (!a.quiz) a.quiz = { ult: x.dados, melhor: x.dados.nota }; else if (x.dados.nota > a.quiz.melhor) a.quiz.melhor = x.dados.nota; }
@@ -46,13 +48,63 @@
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
   }
+  // ===== prints (galeria e visualizador)
+  function rotulo(r) { return r === 'ex1' ? 'Montagem 1' : r === 'ex2' ? 'Montagem 2' : (r || 'Print'); }
+  function urlPrint(path) { return urls[path] ? Promise.resolve(urls[path]) : API.urlAssinada('prints', path).then(function (u) { urls[path] = u; return u; }); }
+  var Lb = (function () {
+    var lista = [], i = 0, box;
+    function monta() {
+      box = document.createElement('div'); box.className = 'lb'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Visualizador de imagens');
+      box.innerHTML = '<div class="lb-top"><div class="lb-cap"><b id="lbT"></b><span id="lbS"></span></div><a class="btn sec mini" id="lbBaixa" download>Baixar</a><a class="btn sec mini" id="lbAbre" target="_blank" rel="noopener">Abrir em nova aba</a><button class="btn mini" id="lbFecha" type="button">Fechar</button></div><button class="lb-nav ant" id="lbAnt" type="button" aria-label="Anterior">‹</button><div class="lb-img"><img id="lbImg" alt="Print do aluno"><p id="lbMsg"></p></div><button class="lb-nav prox" id="lbProx" type="button" aria-label="Próximo">›</button><div class="lb-pos" id="lbPos"></div>';
+      document.body.appendChild(box);
+      $('lbFecha').addEventListener('click', fecha); $('lbAnt').addEventListener('click', function () { vai(-1); }); $('lbProx').addEventListener('click', function () { vai(1); });
+      box.addEventListener('click', function (e) { if (e.target === box || e.target.className === 'lb-img') fecha(); });
+      document.addEventListener('keydown', function (e) { if (box.hidden) return; if (e.key === 'Escape') fecha(); else if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); });
+    }
+    function fecha() { box.hidden = true; document.body.style.overflow = ''; }
+    function vai(d) { i = (i + d + lista.length) % lista.length; mostra(); }
+    function mostra() {
+      var it = lista[i]; $('lbT').textContent = it.titulo; $('lbS').textContent = it.sub; $('lbPos').textContent = (i + 1) + ' de ' + lista.length;
+      $('lbAnt').hidden = $('lbProx').hidden = lista.length < 2; $('lbImg').removeAttribute('src'); $('lbMsg').textContent = 'Carregando…';
+      var meu = i; urlPrint(it.path).then(function (u) {
+        if (meu !== i) return; $('lbImg').src = u; $('lbMsg').textContent = ''; $('lbAbre').href = u; $('lbBaixa').href = u + (u.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(API.slug(it.titulo + '-' + it.sub) + '.jpg');
+      }).catch(function () { $('lbMsg').textContent = 'Não foi possível abrir esta imagem.'; });
+    }
+    return { abre: function (l, n) { if (!box) monta(); lista = l; i = Math.max(0, n); box.hidden = false; document.body.style.overflow = 'hidden'; mostra(); $('lbFecha').focus(); } };
+  })();
+  function renderPrints() {
+    var ps = dados.filter(function (x) { return x.tipo === 'print'; });
+    var turmas = {}, alunos = {}, refs = {}; ps.forEach(function (x) { var pf = perf[x.user_id]; turmas[(pf && pf.turma) || x.turma] = 1; alunos[x.user_id] = (pf && pf.nome) || x.nome; refs[x.ref] = 1; });
+    function opts(id, ph, o) { var cur = $(id).value; $(id).innerHTML = '<option value="">' + ph + '</option>' + o; if (cur) $(id).value = cur; if ($(id).value !== cur) $(id).value = ''; }
+    opts('pfTurma', 'Todas as turmas', Object.keys(turmas).sort().map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join(''));
+    opts('pfAluno', 'Todos os alunos', Object.keys(alunos).sort(function (a, b) { return alunos[a].localeCompare(alunos[b], 'pt-BR'); }).map(function (k) { return '<option value="' + k + '">' + esc(alunos[k]) + '</option>'; }).join(''));
+    opts('pfRef', 'Todas as atividades', Object.keys(refs).sort().map(function (r) { return '<option value="' + esc(r) + '">' + esc(rotulo(r)) + '</option>'; }).join(''));
+    var ft = $('pfTurma').value, fa = $('pfAluno').value, fr = $('pfRef').value;
+    var l = ps.filter(function (x) { var pf = perf[x.user_id], tu = (pf && pf.turma) || x.turma; return (!ft || tu === ft) && (!fa || x.user_id === fa) && (!fr || x.ref === fr); });
+    $('nprints').textContent = ps.length ? ' (' + ps.length + ')' : '';
+    $('pfCont').textContent = l.length + (l.length === 1 ? ' print' : ' prints') + (l.length !== ps.length ? ' de ' + ps.length : '');
+    var lb = l.map(function (x) { var pf = perf[x.user_id]; return { path: x.arquivo, titulo: ((pf && pf.nome) || x.nome) + ' • ' + ((pf && pf.turma) || x.turma), sub: rotulo(x.ref) + ' • ' + fmt(x.criado_em) }; });
+    $('pgrid').innerHTML = l.map(function (x, k) {
+      var pf = perf[x.user_id], nome = (pf && pf.nome) || x.nome;
+      return '<figure class="pc"><button class="pth" type="button" data-k="' + k + '" aria-label="Abrir print de ' + esc(nome) + '"><span class="pth-ph">Carregando…</span></button><figcaption><span class="av mdp" data-pa="' + k + '"></span><span><b>' + esc(nome) + '</b><small>' + esc(rotulo(x.ref)) + ' • ' + fmt(x.criado_em) + '</small></span></figcaption></figure>';
+    }).join('') || '<p class="vazio">Nenhum print enviado ainda.</p>';
+    l.forEach(function (x, k) {
+      var pf = perf[x.user_id]; API.avatar(document.querySelector('[data-pa="' + k + '"]'), (pf && pf.nome) || x.nome, pf && pf.avatar);
+      var b = document.querySelector('.pth[data-k="' + k + '"]');
+      urlPrint(x.arquivo).then(function (u) { var im = document.createElement('img'); im.alt = ''; im.src = u; b.innerHTML = ''; b.appendChild(im); }).catch(function () { b.innerHTML = '<span class="pth-ph">Não foi possível abrir</span>'; });
+    });
+    document.querySelectorAll('.pth').forEach(function (b) { b.addEventListener('click', function () { Lb.abre(lb, +b.getAttribute('data-k')); }); });
+  }
+  ['pfTurma', 'pfAluno', 'pfRef'].forEach(function (id) { $(id).addEventListener('change', renderPrints); });
+  $('pfAtual').addEventListener('click', function () { carregaRes(); });
   function pg(a, r) { var p = a.prog[r]; return p ? p.feitos.length + '/' + p.total : '–'; }
   function feitasDe(a) { return concl.filter(function (c) { return c.user_id === a.id && !c.automatica; }); }
   function renderRes() {
     var l = agrupa(); window._l = l;
     $('tb').innerHTML = l.map(function (a, i) {
-      return '<tr class="lin" data-i="' + i + '"><td><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td>' + (a.quiz ? a.quiz.ult.nota + '/' + a.quiz.ult.total + (a.quiz.melhor !== a.quiz.ult.nota ? ' (melhor ' + a.quiz.melhor + ')' : '') : '–') + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
+      return '<tr class="lin" data-i="' + i + '"><td><div class="quem"><span class="av mdp" data-av="' + i + '"></span><span><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td>' + (a.quiz ? a.quiz.ult.nota + '/' + a.quiz.ult.total + (a.quiz.melhor !== a.quiz.ult.nota ? ' (melhor ' + a.quiz.melhor + ')' : '') : '–') + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
     }).join('') || '<tr><td colspan="8">Nenhum resultado ainda.</td></tr>';
+    document.querySelectorAll('[data-av]').forEach(function (el) { var a = l[+el.getAttribute('data-av')]; API.avatar(el, a.nome, a.avatar); });
     document.querySelectorAll('.lin').forEach(function (tr) { tr.addEventListener('click', function () { detalhe(+tr.getAttribute('data-i')); }); }); $('det').hidden = true;
   }
   function detalhe(i) {
@@ -63,9 +115,9 @@
     h += '<p><button class="btn sec mini" id="apagaAl" type="button">Apagar os resultados deste aluno</button></p>';
     $('det').innerHTML = h; $('det').hidden = false; $('det').scrollIntoView({ behavior: 'smooth' });
     a.prints.forEach(function (p) {
-      var box = document.createElement('figure'); box.innerHTML = '<figcaption>' + esc(p.ref) + ' • ' + fmt(p.criado_em) + '</figcaption>'; $('gal').appendChild(box);
+      var box = document.createElement('figure'); box.innerHTML = '<figcaption>' + esc(rotulo(p.ref)) + ' • ' + fmt(p.criado_em) + '</figcaption>'; $('gal').appendChild(box);
       (urls[p.arquivo] ? Promise.resolve(urls[p.arquivo]) : API.urlAssinada('prints', p.arquivo).then(function (u) { urls[p.arquivo] = u; return u; }))
-        .then(function (u) { var im = document.createElement('img'); im.src = u; im.alt = 'Print de ' + a.nome; im.addEventListener('click', function () { window.open(u, '_blank'); }); box.insertBefore(im, box.firstChild); })
+        .then(function (u) { var im = document.createElement('img'); im.src = u; im.alt = 'Print de ' + a.nome; im.addEventListener('click', function () { Lb.abre(a.prints.map(function (q) { return { path: q.arquivo, titulo: a.nome + ' • ' + a.turma, sub: rotulo(q.ref) + ' • ' + fmt(q.criado_em) }; }), a.prints.indexOf(p)); }); box.insertBefore(im, box.firstChild); })
         .catch(function () { box.innerHTML += '<p>Não foi possível abrir.</p>'; });
     });
     $('apagaAl').addEventListener('click', function () {
@@ -92,7 +144,7 @@
     }).join('') || '<p>Nenhuma dúvida.</p>';
     document.querySelectorAll('#duvs .duv').forEach(function (el) {
       var id = el.getAttribute('data-id'), m = el.querySelector('.msg'), dd = duv.filter(function (x) { return x.id === id; })[0], g = el.querySelector('.gal');
-      if (g) dd.arquivos.forEach(function (pth) { var im = document.createElement('img'); im.alt = 'Print da dúvida'; im.style.cssText = 'width:130px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in'; g.appendChild(im); API.urlAssinada('prints', pth).then(function (u) { im.src = u; im.addEventListener('click', function () { window.open(u, '_blank'); }); }).catch(function () { im.remove(); }); });
+      if (g) dd.arquivos.forEach(function (pth) { var im = document.createElement('img'); im.alt = 'Print da dúvida'; im.style.cssText = 'width:130px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in'; g.appendChild(im); API.urlAssinada('prints', pth).then(function (u) { im.src = u; im.addEventListener('click', function () { Lb.abre(dd.arquivos.map(function (q) { return { path: q, titulo: dd.nome + ' • ' + dd.turma, sub: 'Dúvida • ' + fmt(dd.criado_em) }; }), dd.arquivos.indexOf(pth)); }); }).catch(function () { im.remove(); }); });
       el.querySelector('.rsp').addEventListener('click', function () { var t = el.querySelector('textarea').value.trim(); if (!t) { m.textContent = 'Escreva a resposta.'; return; } API.atualizar('duvidas', id, { resposta: t, respondido_em: new Date().toISOString() }).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
       el.querySelector('.apg').addEventListener('click', function () { if (confirm('Apagar esta dúvida?')) API.apagar('duvidas', id).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
     });
@@ -142,7 +194,7 @@
     var ordem = ativs.reduce(function (a, m) { return Math.max(a, m.ordem); }, 0) + 1, p;
     if (f.length) { var path = Date.now() + '-' + API.nomeArquivo(f[0].name); p = API.enviarArquivo('material', path, f[0]).then(function () { return API.inserir('atividades', { aula_id: au, tipo: 'material', titulo: t, arquivo: path, ordem: ordem }); }); }
     else p = API.inserir('atividades', { aula_id: au, tipo: 'material', titulo: t, url: link, ordem: ordem });
-    p.then(function () { msg('mmsg', 'Adicionado ✓', 'ok'); $('mtit').value = ''; $('marq').value = ''; $('mlink').value = ''; carregaAulas(); })
+    p.then(function () { msg('mmsg', 'Adicionado ✓', 'ok'); $('mtit').value = ''; $('marq').value = ''; $('marq').dispatchEvent(new Event('change')); $('mlink').value = ''; carregaAulas(); })
       .catch(function (e) { msg('mmsg', 'Erro: ' + e.message, 'err'); }).then(function () { b.disabled = false; });
   });
   tela();
