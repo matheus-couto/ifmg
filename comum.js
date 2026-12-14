@@ -1,5 +1,5 @@
 (function (w) {
-  var C = w.CONFIG || {};
+  var C = w.CONFIG || {}, SK = 'aula-sessao';
   function configurado() {
     return !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && C.SUPABASE_URL.indexOf('COLE') < 0 && C.SUPABASE_ANON_KEY.indexOf('COLE') < 0);
   }
@@ -8,24 +8,69 @@
     for (var k in (extra || {})) h[k] = extra[k];
     return h;
   }
+  function msgErro(t) {
+    try { var j = JSON.parse(t); return j.msg || j.error_description || j.message || j.error || t; } catch (e) { return t; }
+  }
   function check(r) {
     if (r.ok) return Promise.resolve(r);
     return r.text().catch(function () { return ''; }).then(function (t) {
-      var e = new Error('Erro ' + r.status + (t ? ': ' + t.slice(0, 160) : '')); e.status = r.status; throw e;
+      var m = msgErro(t) || '';
+      var e = new Error(String(m).slice(0, 200) || ('Erro ' + r.status)); e.status = r.status; throw e;
     });
   }
-  function slug(s) {
-    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
+  function slug(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x'; }
+  function nomeArquivo(n) { var m = /\.([A-Za-z0-9]{1,8})$/.exec(n || ''); return slug((n || 'arquivo').replace(/\.[^.]*$/, '')) + (m ? '.' + m[1].toLowerCase() : ''); }
+  // ---- sessão
+  function ler() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
+  function gravar(j) {
+    var s = { access_token: j.access_token, refresh_token: j.refresh_token, exp: Date.now() + Math.max(60, (j.expires_in || 3600) - 60) * 1000, user: j.user };
+    try { localStorage.setItem(SK, JSON.stringify(s)); } catch (e) {} return s;
   }
-  function inserir(row) {
-    return fetch(C.SUPABASE_URL + '/rest/v1/resultados', {
-      method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify(row)
-    }).then(check);
+  function limpar() { try { localStorage.removeItem(SK); } catch (e) {} }
+  function jwt(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p)))); } catch (e) { return {}; } }
+  function usuario() {
+    var s = ler(); if (!s || !s.user) return null;
+    var md = s.user.user_metadata || {};
+    return { id: s.user.id, email: s.user.email, nome: md.nome || s.user.email, turma: md.turma || '-', papel: (jwt(s.access_token).app_metadata || {}).papel || 'aluno' };
   }
-  function enviarArquivo(path, blob) {
-    return fetch(C.SUPABASE_URL + '/storage/v1/object/prints/' + path, {
-      method: 'POST', headers: hdr(null, { 'Content-Type': blob.type || 'image/jpeg' }), body: blob
-    }).then(check);
+  function cadastrar(email, senha, nome, turma) {
+    return fetch(C.SUPABASE_URL + '/auth/v1/signup', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ email: email, password: senha, data: { nome: nome, turma: turma } }) })
+      .then(check).then(function (r) { return r.json(); }).then(function (j) { if (j.access_token) { gravar(j); return { ok: true }; } return { confirmar: true }; });
+  }
+  function entrar(email, senha) {
+    return fetch(C.SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ email: email, password: senha }) })
+      .then(check).then(function (r) { return r.json(); }).then(function (j) { gravar(j); });
+  }
+  function sair() { limpar(); }
+  function tok() {
+    var s = ler(); if (!s) return Promise.reject(Object.assign(new Error('Faça login.'), { status: 401 }));
+    if (Date.now() < s.exp) return Promise.resolve(s.access_token);
+    return fetch(C.SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ refresh_token: s.refresh_token }) })
+      .then(check).then(function (r) { return r.json(); }).then(function (j) { return gravar(j).access_token; })
+      .catch(function (e) { limpar(); e.status = 401; throw e; });
+  }
+  // ---- dados
+  function rest(caminho, op) {
+    op = op || {};
+    return tok().then(function (t) {
+      return fetch(C.SUPABASE_URL + '/rest/v1/' + caminho, { method: op.method || 'GET', headers: hdr(t, op.headers), body: op.body }).then(check);
+    }).then(function (r) { return r.status === 204 || r.status === 201 || r.headers.get('content-length') === '0' ? null : r.json().catch(function () { return null; }); });
+  }
+  function inserir(tabela, row) { return rest(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); }
+  function listar(tabela, q) { return rest(tabela + (q ? '?' + q : '')); }
+  function atualizar(tabela, id, patch) { return rest(tabela + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(patch) }); }
+  function apagar(tabela, id) { return rest(tabela + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); }
+  // ---- arquivos
+  function enviarArquivo(bucket, path, blob) {
+    return tok().then(function (t) { return fetch(C.SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path, { method: 'POST', headers: hdr(t, { 'Content-Type': blob.type || 'application/octet-stream' }), body: blob }).then(check); });
+  }
+  function urlAssinada(bucket, path) {
+    return tok().then(function (t) {
+      return fetch(C.SUPABASE_URL + '/storage/v1/object/sign/' + bucket + '/' + path, { method: 'POST', headers: hdr(t, { 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn: 3600 }) }).then(check);
+    }).then(function (r) { return r.json(); }).then(function (j) { var p = j.signedURL || ''; return C.SUPABASE_URL + '/storage/v1' + (p.charAt(0) === '/' ? p : '/' + p); });
+  }
+  function removerArquivo(bucket, path) {
+    return tok().then(function (t) { return fetch(C.SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path, { method: 'DELETE', headers: hdr(t) }).then(check); });
   }
   function comprimir(file, max) {
     return new Promise(function (res, rej) {
@@ -40,24 +85,5 @@
       img.src = u;
     });
   }
-  function login(email, senha) {
-    return fetch(C.SUPABASE_URL + '/auth/v1/token?grant_type=password', {
-      method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ email: email, password: senha })
-    }).then(check).then(function (r) { return r.json(); });
-  }
-  function listar(tok) {
-    return fetch(C.SUPABASE_URL + '/rest/v1/resultados?select=id,nome,turma,tipo,ref,dados,arquivo,criado_em&order=criado_em.desc&limit=5000', { headers: hdr(tok) })
-      .then(check).then(function (r) { return r.json(); });
-  }
-  function urlAssinada(tok, path) {
-    return fetch(C.SUPABASE_URL + '/storage/v1/object/sign/prints/' + path, {
-      method: 'POST', headers: hdr(tok, { 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn: 3600 })
-    }).then(check).then(function (r) { return r.json(); }).then(function (j) {
-      var p = j.signedURL || ''; return C.SUPABASE_URL + '/storage/v1' + (p.charAt(0) === '/' ? p : '/' + p);
-    });
-  }
-  function apagar(tok, id) {
-    return fetch(C.SUPABASE_URL + '/rest/v1/resultados?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: hdr(tok) }).then(check);
-  }
-  w.API = { configurado: configurado, slug: slug, inserir: inserir, enviarArquivo: enviarArquivo, comprimir: comprimir, login: login, listar: listar, urlAssinada: urlAssinada, apagar: apagar };
+  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, removerArquivo: removerArquivo, comprimir: comprimir };
 })(window);
