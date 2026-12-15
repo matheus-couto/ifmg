@@ -42,19 +42,43 @@
       .then(check).then(function (r) { return r.json(); }).then(function (j) { gravar(j); });
   }
   function sair() { limpar(); }
+  var renovando = null;
   function tok() {
     var s = ler(); if (!s) return Promise.reject(Object.assign(new Error('Faça login.'), { status: 401 }));
     if (Date.now() < s.exp) return Promise.resolve(s.access_token);
-    return fetch(C.SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ refresh_token: s.refresh_token }) })
+    /* uma renovação por vez: várias chamadas em paralelo usariam o mesmo refresh_token e derrubariam a sessão */
+    if (renovando) return renovando;
+    renovando = fetch(C.SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr(null, { 'Content-Type': 'application/json' }), body: JSON.stringify({ refresh_token: s.refresh_token }) })
       .then(check).then(function (r) { return r.json(); }).then(function (j) { return gravar(j).access_token; })
-      .catch(function (e) { limpar(); e.status = 401; throw e; });
+      .catch(function (e) {
+        /* só encerra a sessão se o servidor recusou o token; sem internet, mantém o login para tentar de novo */
+        if (e.status === 400 || e.status === 401 || e.status === 403) { limpar(); e.status = 401; }
+        else e.message = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+        throw e;
+      })
+      .then(function (t) { renovando = null; return t; }, function (e) { renovando = null; throw e; });
+    return renovando;
   }
   // ---- dados
   function rest(caminho, op) {
     op = op || {};
     return tok().then(function (t) {
       return fetch(C.SUPABASE_URL + '/rest/v1/' + caminho, { method: op.method || 'GET', headers: hdr(t, op.headers), body: op.body }).then(check);
-    }).then(function (r) { return r.status === 204 || r.status === 201 || r.headers.get('content-length') === '0' ? null : r.json().catch(function () { return null; }); });
+    }).then(function (r) {
+      if (r.status === 204) return null;
+      /* 201 com "return=representation" traz a linha criada; com "return=minimal" vem vazio */
+      return r.text().then(function (t) { if (!t) return null; try { return JSON.parse(t); } catch (e) { return null; } });
+    });
+  }
+  /* lista tudo, de 1000 em 1000 (o Supabase devolve no máximo 1000 linhas por pedido) */
+  function listarTodos(tabela, q) {
+    var P = 1000, todos = [];
+    function pagina(off) {
+      return listar(tabela, (q ? q + '&' : '') + 'limit=' + P + '&offset=' + off).then(function (l) {
+        l = l || []; todos = todos.concat(l); return l.length === P ? pagina(off + P) : todos;
+      });
+    }
+    return pagina(0);
   }
   function inserir(tabela, row) { return rest(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); }
   function listar(tabela, q) { return rest(tabela + (q ? '?' + q : '')); }
@@ -161,7 +185,30 @@
       document.addEventListener('keydown', tecla); if (c) { c.addEventListener('input', valida); valida(); c.focus(); } else ok.focus();
     });
   }
+  /* janela com vários campos. campos: [{ id, rotulo, tipo: 'text'|'date'|'textarea'|'select', valor, max, opcoes: [[valor, texto]] }]
+     o.valida(valores) devolve uma mensagem de erro ou nada. Resolve com { id: valor } ou null se cancelar. */
+  function formulario(o) {
+    return new Promise(function (res) {
+      var ov = document.createElement('div'); ov.className = 'dlg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      var h = (o.campos || []).map(function (c, i) {
+        var id = 'fmC' + i, v = c.valor == null ? '' : String(c.valor), lab = '<label class="f" for="' + id + '">' + esc(c.rotulo) + '</label>';
+        if (c.tipo === 'textarea') return lab + '<textarea id="' + id + '" maxlength="' + (c.max || 2000) + '">' + esc(v) + '</textarea>';
+        if (c.tipo === 'select') return lab + '<select id="' + id + '">' + (c.opcoes || []).map(function (op) { return '<option value="' + esc(op[0]) + '"' + (String(op[0]) === v ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select>';
+        return lab + '<input type="' + (c.tipo === 'date' ? 'date' : 'text') + '" id="' + id + '" maxlength="' + (c.max || 200) + '" value="' + esc(v) + '" autocomplete="off"' + (c.dica ? ' placeholder="' + esc(c.dica) + '"' : '') + '>';
+      }).join('');
+      ov.innerHTML = '<div class="dlg larga"><h3>' + esc(o.titulo || '') + '</h3>' + (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') + h + '<p class="msg" id="fmMsg"></p><div class="dlg-bt"><button type="button" class="btn sec mini" id="fmN">Cancelar</button><button type="button" class="btn mini" id="fmS">' + esc(o.ok || 'Salvar') + '</button></div></div>';
+      document.body.appendChild(ov);
+      function valores() { var r = {}; (o.campos || []).forEach(function (c, i) { var el = ov.querySelector('#fmC' + i); r[c.id] = c.tipo === 'select' ? el.value : el.value.trim(); }); return r; }
+      function fecha(v) { document.removeEventListener('keydown', tecla); ov.remove(); res(v); }
+      function salva() { var v = valores(), e = o.valida ? o.valida(v) : ''; if (e) { var m = ov.querySelector('#fmMsg'); m.textContent = e; m.className = 'msg err'; return; } fecha(v); }
+      function tecla(e) { if (e.key === 'Escape') fecha(null); else if (e.key === 'Enter' && e.target.tagName === 'INPUT') salva(); }
+      ov.querySelector('#fmN').addEventListener('click', function () { fecha(null); });
+      ov.querySelector('#fmS').addEventListener('click', salva);
+      ov.addEventListener('click', function (e) { if (e.target === ov) fecha(null); });
+      document.addEventListener('keydown', tecla); var pri = ov.querySelector('#fmC0'); if (pri) pri.focus();
+    });
+  }
   function confirma(titulo, texto, ok, perigo) { return dialogo({ titulo: titulo, texto: texto, ok: ok || 'Confirmar', perigo: perigo }).then(function (v) { return v === true; }); }
   function pergunta(titulo, texto, dica, ok, longo) { return dialogo({ titulo: titulo, texto: texto, ok: ok || 'Enviar', campo: { dica: dica, longo: longo } }); }
-  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, url: url, esc: esc, fmt: fmt, tempo: tempo, inserirRet: inserirRet, upsert: upsert, mudar: mudar, edge: edge, toast: toast, dialogo: dialogo, confirma: confirma, pergunta: pergunta, atualizarPerfil: atualizarPerfil, quadrado: quadrado, avatar: avatar, removerArquivo: removerArquivo, comprimir: comprimir };
+  w.API = { configurado: configurado, slug: slug, nomeArquivo: nomeArquivo, usuario: usuario, cadastrar: cadastrar, entrar: entrar, sair: sair, inserir: inserir, inserirIgnora: inserirIgnora, apagarFiltro: apagarFiltro, listar: listar, listarTodos: listarTodos, atualizar: atualizar, apagar: apagar, enviarArquivo: enviarArquivo, urlAssinada: urlAssinada, url: url, esc: esc, fmt: fmt, tempo: tempo, inserirRet: inserirRet, upsert: upsert, mudar: mudar, edge: edge, toast: toast, dialogo: dialogo, confirma: confirma, pergunta: pergunta, formulario: formulario, atualizarPerfil: atualizarPerfil, quadrado: quadrado, avatar: avatar, removerArquivo: removerArquivo, comprimir: comprimir };
 })(window);

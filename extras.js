@@ -60,7 +60,7 @@
     else {
       var au = aulas.filter(function (a) { return a.data === hojeISO(); })[0]; if (!au) return;
       if (t.id === 'presBtn') { t.disabled = true; API.inserirIgnora('presencas', { aula_id: au.id, user_id: U.id }).then(function () { dados.pres[au.id] = { aula_id: au.id, criado_em: new Date().toISOString() }; desenhaHoje(); API.toast('Presença registrada ✓'); }).catch(function (e) { t.disabled = false; API.toast('Não foi possível registrar: ' + e.message, 'err'); }); }
-      else if (t.hasAttribute('data-nivel')) { w._nivelTmp = +t.getAttribute('data-nivel'); var ant = dados.fb[au.id] || {}; dados.fb[au.id] = { aula_id: au.id, nivel: w._nivelTmp, comentario: ant.comentario || '' }; envia(au, true); }
+      else if (t.hasAttribute('data-nivel')) { w._nivelTmp = +t.getAttribute('data-nivel'); var ant = dados.fb[au.id] || {}, tx = $('termT'); dados.fb[au.id] = { aula_id: au.id, nivel: w._nivelTmp, comentario: tx ? tx.value.trim() : (ant.comentario || '') }; envia(au, true); }
       else if (t.id === 'termEnv') { var f = dados.fb[au.id]; if (f) { f.comentario = $('termT').value.trim(); envia(au, false); } }
     }
   }

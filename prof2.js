@@ -6,15 +6,15 @@
   function dbr(d) { var p = d.split('-'); return p[2] + '/' + p[1]; }
   var S = { carregado: false, aulas: [], perfis: {}, pub: {}, res: [], aval: {}, pres: [], fb: [], posts: [], coms: [], curt: [], den: [], avisos: [], duv: [] }, atual = 'geral', erros = [];
   var ROT = { ex1: 'Montagem 1', ex2: 'Montagem 2' }; function rot(r) { return ROT[r] || r || 'Print'; }
-  function q(t, query) { return API.listar(t, query).catch(function (e) { erros.push(t + ': ' + e.message); return []; }); }
+  function q(t, query) { return API.listarTodos(t, query).catch(function (e) { erros.push(t + ': ' + e.message); return []; }); }
   function alunos() { return Object.keys(S.pub).filter(function (k) { return !S.pub[k].professor; }).map(function (k) { var p = S.pub[k], f = S.perfis[k] || {}; return { id: k, nome: p.nome || f.nome || '?', turma: p.turma || f.turma || '-', avatar: p.avatar, email: f.email || '', silenciado: !!p.silenciado }; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }); }
   function pessoa(id) { var p = S.pub[id] || {}; return { nome: p.nome || 'Aluno(a)', turma: p.turma || '', avatar: p.avatar }; }
   function carrega() {
     erros = [];
-    return Promise.all([q('aulas', 'select=*&order=data.asc'), q('perfis', 'select=*&limit=2000'), q('perfis_publicos', 'select=*&limit=2000'),
-      q('resultados', 'select=id,user_id,nome,turma,tipo,ref,arquivo,criado_em&order=criado_em.desc&limit=5000'), q('avaliacoes', 'select=*&limit=5000'),
-      q('presencas', 'select=*&limit=10000'), q('feedback_aula', 'select=*&limit=5000'), q('posts', 'select=*&order=criado_em.desc&limit=500'), q('comentarios', 'select=*&order=criado_em.asc&limit=3000'),
-      q('curtidas', 'select=post_id,user_id&limit=10000'), q('denuncias', 'select=*&order=criado_em.desc&limit=2000'), q('avisos', 'select=*&order=criado_em.desc&limit=200'), q('duvidas', 'select=id,user_id,nome,resposta,criado_em&order=criado_em.desc&limit=1000')
+    return Promise.all([q('aulas', 'select=*&order=data.asc'), q('perfis', 'select=*&order=user_id'), q('perfis_publicos', 'select=*&order=user_id'),
+      q('resultados', 'select=id,user_id,nome,turma,tipo,ref,arquivo,criado_em&order=criado_em.desc,id.desc'), q('avaliacoes', 'select=*&order=resultado_id'),
+      q('presencas', 'select=*&order=criado_em,user_id'), q('feedback_aula', 'select=*&order=aula_id,user_id'), q('posts', 'select=*&order=criado_em.desc,id'), q('comentarios', 'select=*&order=criado_em.asc,id'),
+      q('curtidas', 'select=post_id,user_id&order=post_id,user_id'), q('denuncias', 'select=*&order=criado_em.desc,id'), q('avisos', 'select=*&order=criado_em.desc,id'), q('duvidas', 'select=id,user_id,nome,resposta,criado_em&order=criado_em.desc,id')
     ]).then(function (r) {
       S.aulas = r[0]; S.perfis = {}; r[1].forEach(function (x) { S.perfis[x.user_id] = x; }); S.pub = {}; r[2].forEach(function (x) { S.pub[x.user_id] = x; });
       S.res = r[3]; S.aval = {}; r[4].forEach(function (x) { S.aval[x.resultado_id] = x; }); S.pres = r[5]; S.fb = r[6]; S.posts = r[7]; S.coms = r[8]; S.curt = r[9]; S.den = r[10]; S.avisos = r[11]; S.duv = r[12];

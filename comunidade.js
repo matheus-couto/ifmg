@@ -8,11 +8,14 @@
   function carrega(silencioso) {
     return Promise.all([
       API.listar('posts', 'select=*&order=criado_em.desc&limit=200'),
-      API.listar('comentarios', 'select=*&order=criado_em.asc&limit=2000'),
-      API.listar('curtidas', 'select=post_id,user_id&limit=10000'),
-      API.listar('perfis_publicos', 'select=user_id,nome,turma,avatar,silenciado,professor&limit=1000')
+      API.listarTodos('comentarios', 'select=*&order=criado_em.asc,id'),
+      API.listarTodos('curtidas', 'select=post_id,user_id&order=post_id,user_id'),
+      API.listarTodos('perfis_publicos', 'select=user_id,nome,turma,avatar,silenciado,professor&order=user_id')
     ]).then(function (r) {
       posts = r[0] || []; coms = r[1] || []; curt = r[2] || []; pf = {}; (r[3] || []).forEach(function (x) { pf[x.user_id] = x; });
+      /* na atualização automática, não redesenha enquanto a pessoa escreve um comentário (perderia o foco) */
+      var foco = document.activeElement;
+      if (silencioso && foco && foco.tagName === 'TEXTAREA' && $('cfeed').contains(foco)) return;
       desenha();
     }).catch(function (e) { if (!silencioso) $('cfeed').innerHTML = '<div class="card"><p class="msg err">Não foi possível carregar a comunidade (' + esc(e.message) + ').</p></div>'; });
   }

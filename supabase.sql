@@ -75,7 +75,7 @@ create policy "professor altera material" on storage.objects for update to authe
 create policy "professor apaga material" on storage.objects for delete to authenticated using (bucket_id = 'material' and (auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor');
 
 -- Tornar uma conta professor (só o servidor pode alterar app_metadata; o aluno não consegue):
--- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"papel":"professor"}' where email = 'matheus.couto@hotmail.com';
+-- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"papel":"professor"}' where email = 'SEU-EMAIL-AQUI';
 
 -- ============ Aulas, atividades e conclusões (versão com linha do tempo) ============
 -- (os dados iniciais das aulas foram inseridos pelo painel/SQL; aqui só a estrutura)
@@ -96,3 +96,5 @@ grant select on public.perfis to authenticated;
 --   comentarios, curtidas, denuncias + bucket privado 'comunidade'; RLS com (select public.eh_professor()).
 -- perfis_publicos_professor: coluna 'professor' + trigger sincroniza_perfil.
 -- Edge function 'admin-alunos' (verify_jwt=false; valida app_metadata.papel='professor'): acoes atualizar/excluir.
+
+-- ===== 2026-12-15: quizzes e recursos -> veja migracoes/2026-12-15-quizzes-e-recursos.sql
