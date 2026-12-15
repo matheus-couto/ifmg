@@ -1,0 +1,66 @@
+-- Migração 2026-12-15: quizzes cadastrados pelo painel e aba de recursos.
+-- Rode uma vez no SQL Editor do Supabase (ou peça ao Claude para aplicar).
+
+-- ===== Quizzes
+create table if not exists public.quizzes (
+  ref text primary key check (ref ~ '^[a-z0-9-]{2,30}$'),
+  titulo text not null check (char_length(titulo) between 2 and 120),
+  descricao text check (descricao is null or char_length(descricao) <= 500),
+  perguntas jsonb not null default '[]'::jsonb check (jsonb_typeof(perguntas) = 'array' and pg_column_size(perguntas) < 200000),
+  visivel boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+alter table public.quizzes enable row level security;
+drop policy if exists "logados veem quizzes" on public.quizzes;
+create policy "logados veem quizzes" on public.quizzes for select to authenticated using (visivel or (auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor');
+drop policy if exists "professor gerencia quizzes" on public.quizzes;
+create policy "professor gerencia quizzes" on public.quizzes for all to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor') with check ((auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor');
+grant select, insert, update, delete on public.quizzes to authenticated;
+
+-- quiz que estava fixo no index.html (com o gabarito corrigido nas perguntas 20-23, 25-27, 29 e 30)
+insert into public.quizzes (ref, titulo, descricao, perguntas) values
+  ('quiz1', 'Quiz de revisão', 'Revisão de layout, widgets e boas práticas no FlutterFlow.', $json$[{"p": "Quero colocar três itens um embaixo do outro. Qual widget uso?", "ops": ["Row", "Column", "Stack"], "c": 1, "e": "Column coloca os itens na vertical, um embaixo do outro. A Row coloca lado a lado."}, {"p": "Quero um widget por cima do outro, como um texto sobre uma foto. Qual uso?", "ops": ["Column", "Row", "Stack"], "c": 2, "e": "O Stack empilha os widgets um sobre o outro."}, {"p": "Para que serve o Padding?", "ops": ["Mudar a cor do botão", "Criar espaço ao redor do widget", "Trocar de página"], "c": 1, "e": "O Padding deixa um espaço, e a tela fica mais respirada e fácil de ler."}, {"p": "O que o Expanded faz com um widget dentro de uma Row ou Column?", "ops": ["Deixa ele menor", "Faz ele ocupar o espaço que sobrou", "Esconde ele"], "c": 1, "e": "O Expanded estica o widget para usar o espaço livre."}, {"p": "O Page State guarda uma informação...", "ops": ["Só enquanto a página está aberta", "Para sempre na nuvem", "Na cor do tema"], "c": 0, "e": "O Page State vale só para aquela página, enquanto ela está aberta. Para guardar de verdade, usamos o Supabase."}, {"p": "O usuário precisa escolher UMA opção entre várias (Todos, Pizza, Lanches). O que usamos?", "ops": ["Text", "ChoiceChips", "Image"], "c": 1, "e": "O ChoiceChips monta as opções e deixa escolher uma."}, {"p": "Para que usamos o Supabase no nosso app?", "ops": ["Desenhar as telas", "Guardar os dados na nuvem", "Mudar as cores"], "c": 1, "e": "O Supabase é o banco de dados na nuvem: salva e busca as informações."}, {"p": "Qual é o tamanho mínimo recomendado para uma área de toque (botão)?", "ops": ["10 × 10", "24 × 24", "48 × 48"], "c": 2, "e": "O Google recomenda 48 × 48. Menor que isso, o dedo erra."}, {"p": "Qual widget usamos para mostrar uma foto na tela?", "ops": ["Image", "Text", "Icon"], "c": 0, "e": "O Image mostra uma foto. O Text mostra texto e o Icon mostra um ícone."}, {"p": "Em um botão, o que significa colocar a largura (Width) como infinito (∞)?", "ops": ["O botão some", "O botão ocupa toda a largura disponível", "O botão fica com tamanho zero"], "c": 1, "e": "Com Width ∞ o botão se estica até as bordas (respeitando o Padding)."}, {"p": "Queremos mostrar rapidinho \"Pedido enviado!\" na parte de baixo da tela. Qual ação usamos?", "ops": ["Show Snack Bar", "Insert Row", "Navigate Back"], "c": 0, "e": "O Show Snack Bar mostra uma mensagem curta e depois some sozinha."}, {"p": "Queremos perguntar \"Tem certeza?\" com os botões Sim e Não. O que usamos?", "ops": ["Snack Bar", "Alert Dialog", "Page State"], "c": 1, "e": "O Alert Dialog abre uma janelinha. Com o Confirm Dialog, o app sabe se a pessoa tocou em Sim ou em Não."}, {"p": "No Container, o que o Border Radius faz?", "ops": ["Muda o tamanho da letra", "Arredonda os cantos", "Cria um espaço ao redor"], "c": 1, "e": "O Border Radius deixa os cantos arredondados, como nos cards e nos botões."}, {"p": "O usuário toca no botão e deve ir para outra página. Qual ação usamos?", "ops": ["Rebuild Current Page", "Show Snack Bar", "Navigate To"], "c": 2, "e": "O Navigate To leva para a página que escolhermos."}, {"p": "O que é um requisito de um aplicativo?", "ops": ["Uma cor do app", "Algo que o app precisa fazer ou ter", "Um tipo de banco de dados"], "c": 1, "e": "Requisito é uma necessidade: o que o app precisa fazer (ex.: pedir uma marmita) ou ter."}, {"p": "O que é uma persona no Design Thinking?", "ops": ["Uma pessoa real que testou o app", "O nome do aplicativo", "Um personagem inventado que representa um tipo de usuário"], "c": 2, "e": "A persona é fictícia, mas baseada em pessoas reais. Ela ajuda a lembrar para quem estamos criando."}, {"p": "O que é um wireframe?", "ops": ["Um rascunho simples da tela, sem cores nem detalhes", "O banco de dados do app", "A versão final publicada na loja"], "c": 0, "e": "O wireframe mostra a organização da tela (onde ficam botões e textos) antes de pensar em cores e imagens."}, {"p": "O que é um MVP?", "ops": ["Um app com todos os recursos possíveis", "A versão mais simples do app que já resolve o problema principal", "Um tipo de widget do FlutterFlow"], "c": 1, "e": "MVP é o produto mínimo: pequeno, mas já útil. Depois se melhora com o que as pessoas disserem."}, {"p": "O que mostra a jornada do usuário?", "ops": ["O caminho que a pessoa faz para chegar ao seu objetivo", "A lista de cores do app", "O tempo que o app demora para abrir"], "c": 0, "e": "A jornada conta a história passo a passo: o que a pessoa faz, pensa e sente até conseguir o que queria."}, {"p": "O que é contraste de cor?", "ops": ["A diferença entre a cor do texto e a do fundo", "O tamanho da letra", "A velocidade do app"], "c": 0, "e": "Bom contraste (ex.: texto escuro em fundo claro) deixa o texto fácil de ler, inclusive para quem enxerga pouco."}, {"p": "O usuário toca em \"Enviar pedido\" e nada acontece. O que está faltando?", "ops": ["Mais fotos na tela", "Uma resposta do app (feedback), como uma mensagem de \"Pedido enviado!\"", "Mudar a cor do botão"], "c": 1, "e": "O app precisa dizer o que aconteceu. Sem resposta, a pessoa fica sem saber se funcionou."}, {"p": "No FlutterFlow, onde vemos a lista de widgets da tela, uns dentro dos outros?", "ops": ["Widget Tree", "Page State", "Snack Bar"], "c": 0, "e": "A Widget Tree mostra a estrutura da tela. É ótima para achar o widget certo e ver o que está dentro de quê."}, {"p": "Em uma Row, os widgets ficam...", "ops": ["Um sobre o outro", "Lado a lado, na horizontal", "Um embaixo do outro"], "c": 1, "e": "Row é horizontal (lado a lado). Column é vertical. Stack é sobreposto."}, {"p": "Em uma Row, o que o Main Axis \"Space Between\" faz?", "ops": ["Coloca o primeiro e o último nas pontas, com espaço igual entre os itens", "Junta todos os itens no centro", "Empilha os itens"], "c": 0, "e": "Space Between espalha os itens: o primeiro vai para uma ponta, o último para a outra, e o resto fica igualmente distribuído."}, {"p": "Em um Stack, o que faz o Alignment X = −1 e Y = −1?", "ops": ["Coloca o widget no canto inferior direito", "Coloca o widget no canto superior esquerdo", "Coloca o widget no centro"], "c": 1, "e": "X = −1 é a esquerda e Y = −1 é o topo. X = 1 e Y = 1 é o canto inferior direito."}, {"p": "Para que serve uma API?", "ops": ["Para o app conversar com outro sistema e buscar ou enviar dados", "Para escolher as cores do app", "Para desenhar ícones"], "c": 0, "e": "Com uma API o app pede e recebe informações de outro sistema, como buscar um endereço pelo CEP."}, {"p": "No Supabase, o que faz a ação Insert Row?", "ops": ["Muda a senha do usuário", "Salva uma nova linha (registro) na tabela", "Apaga a tabela inteira"], "c": 1, "e": "Insert Row cria um novo registro, por exemplo um novo pedido na tabela de pedidos."}, {"p": "O que podemos definir em um Container?", "ops": ["Cor, tamanho, borda, cantos arredondados e espaço", "Só o texto", "Somente a imagem de fundo"], "c": 0, "e": "O Container é uma caixa configurável: serve para dar cor, tamanho, borda e Padding a outros widgets."}, {"p": "Qual destas é uma boa mensagem de erro?", "ops": ["Você errou, tente de novo.", "Seu CPF está incompleto. Digite os 11 números.", "ERRO 402"], "c": 1, "e": "Uma boa mensagem explica o que deu errado e como corrigir, sem culpar a pessoa."}, {"p": "Para testar o app funcionando no FlutterFlow, usamos...", "ops": ["Run (Test Mode)", "Add Page", "Copy Widget"], "c": 0, "e": "O Run (Test Mode) abre o app rodando, e a gente toca nos botões para ver se funciona."}]$json$::jsonb)
+on conflict (ref) do nothing;
+
+-- ===== Recursos (links úteis por categoria, opcionalmente ligados a uma aula)
+create table if not exists public.recursos (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null check (char_length(titulo) between 2 and 120),
+  url text not null check (url ~* '^https?://' and char_length(url) <= 500),
+  descricao text check (descricao is null or char_length(descricao) <= 300),
+  categoria text not null check (char_length(categoria) between 2 and 60),
+  aula_id uuid references public.aulas(id) on delete set null,
+  ordem integer not null default 0,
+  visivel boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+alter table public.recursos enable row level security;
+drop policy if exists "logados veem recursos" on public.recursos;
+create policy "logados veem recursos" on public.recursos for select to authenticated using (visivel or (auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor');
+drop policy if exists "professor gerencia recursos" on public.recursos;
+create policy "professor gerencia recursos" on public.recursos for all to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor') with check ((auth.jwt() -> 'app_metadata' ->> 'papel') = 'professor');
+grant select, insert, update, delete on public.recursos to authenticated;
+
+insert into public.recursos (titulo, url, descricao, categoria, ordem)
+select * from (values
+  ('Documentação oficial do FlutterFlow', 'https://docs.flutterflow.io/', 'Guia completo da ferramenta (em inglês; use a tradução do navegador).', 'Começando no FlutterFlow', 0),
+  ('Canal oficial do FlutterFlow no YouTube', 'https://www.youtube.com/@FlutterFlow', 'Vídeos curtos e tutoriais passo a passo.', 'Começando no FlutterFlow', 1),
+  ('Comunidade do FlutterFlow', 'https://community.flutterflow.io/', 'Fórum para pesquisar erros e tirar dúvidas.', 'Começando no FlutterFlow', 2),
+  ('Widgets do FlutterFlow', 'https://docs.flutterflow.io/resources/ui/widgets/', 'O que cada widget faz: Container, Row, Column, Stack e outros.', 'Layout e widgets', 3),
+  ('Catálogo de widgets do Flutter', 'https://docs.flutter.dev/ui/widgets', 'Os widgets do Flutter, que são a base do FlutterFlow.', 'Layout e widgets', 4),
+  ('FlutterFlow Marketplace', 'https://marketplace.flutterflow.io/', 'Modelos de telas e apps para estudar e clonar.', 'Modelos e inspiração', 5),
+  ('Laws of UX', 'https://lawsofux.com/', 'Princípios de UX explicados com exemplos visuais.', 'Modelos e inspiração', 6),
+  ('Figma', 'https://www.figma.com/', 'Para desenhar wireframes e protótipos antes de montar no FlutterFlow.', 'Modelos e inspiração', 7),
+  ('Material Design 3', 'https://m3.material.io/', 'Guia de design do Google: cores, tipografia e componentes.', 'Design visual', 8),
+  ('Google Fonts', 'https://fonts.google.com/', 'Fontes gratuitas, que também podem ser usadas no FlutterFlow.', 'Design visual', 9),
+  ('Ícones Material Symbols', 'https://fonts.google.com/icons', 'Ícones gratuitos no mesmo estilo dos ícones do FlutterFlow.', 'Design visual', 10),
+  ('Coolors', 'https://coolors.co/', 'Gerador de paletas de cores para o tema do app.', 'Design visual', 11),
+  ('unDraw', 'https://undraw.co/', 'Ilustrações gratuitas para telas de boas-vindas e telas vazias.', 'Design visual', 12),
+  ('Unsplash', 'https://unsplash.com/', 'Fotos gratuitas para usar nos protótipos.', 'Design visual', 13),
+  ('Verificador de contraste (WebAIM)', 'https://webaim.org/resources/contrastchecker/', 'Confira se o texto tem contraste suficiente com o fundo.', 'Acessibilidade', 14),
+  ('WCAG 2.1 em português', 'https://www.w3c.br/traducoes/wcag/wcag21-pt-BR/', 'As diretrizes de acessibilidade, na tradução oficial.', 'Acessibilidade', 15),
+  ('Padrão Digital de Governo (gov.br)', 'https://www.gov.br/ds/', 'Design system brasileiro, com boas práticas de acessibilidade.', 'Acessibilidade', 16),
+  ('Documentação do Supabase', 'https://supabase.com/docs', 'Banco de dados, login e armazenamento de arquivos.', 'Dados e Supabase', 17)
+) v(titulo, url, descricao, categoria, ordem)
+where not exists (select 1 from public.recursos);

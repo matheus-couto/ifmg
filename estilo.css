@@ -227,3 +227,13 @@ button.stat:hover{border-color:var(--p)}.stat b{font-size:28px;color:var(--navy)
 .dlg.larga{max-width:560px}.perigo-t{color:var(--rd)!important}
 table.mat th,table.mat td{text-align:center;padding:6px 8px;font-size:13px}table.mat td:first-child,table.mat th:first-child{text-align:left;position:sticky;left:0;background:var(--surf)}td.sim{color:var(--gn);font-weight:800}td.nao{color:var(--ckb)}
 @media(max-width:640px){.tr{grid-template-columns:110px 1fr 24px}}
+/* recursos */
+.rec{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px;color:inherit;text-decoration:none;border-top:1px solid var(--ln)}
+.rec:first-of-type{border-top:0}.rec:hover,.rec:focus-visible{background:var(--pbg)}
+.rec-i{font-size:22px;width:36px;text-align:center;flex:none}.rec-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rec-t small{color:var(--gr)}.rec-d{font-size:12px}.rec-s{color:var(--p);font-weight:800}
+/* editor de quiz (painel) */
+.qz-p{border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;margin:12px 0}.qz-p h4{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.qz-p h4 .sp{flex:1}.qz-op{display:flex;align-items:center;gap:8px;margin-top:6px}.qz-op input[type=text]{flex:1}.qz-op input[type=radio]{width:20px;height:20px;flex:none}
+.dlg.quiz{max-width:760px;max-height:90vh;overflow:auto}.qst{display:grid;grid-template-columns:minmax(0,1fr) 140px 44px;gap:8px;align-items:center;margin:6px 0}
+.qst .tbar{height:10px}.qst b{text-align:right}

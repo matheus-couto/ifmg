@@ -4,7 +4,7 @@
   function fmt(d) { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
   function dbr(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function msg(id, t, c) { var e = $(id); e.textContent = t; e.className = 'msg' + (c ? ' ' + c : ''); }
-  var U = null, perf = {}, dados = [], concl = [], aulas = [], ativs = [], duv = [], urls = {};
+  var U = null, perf = {}, dados = [], concl = [], aulas = [], ativs = [], duv = [], urls = {}, quizzes = {};
   if (!API.configurado()) $('cfg').hidden = false;
   function tela() {
     U = API.usuario(); var prof = U && U.papel === 'professor';
@@ -26,9 +26,9 @@
   function carregaRes() {
     msg('pmsg', 'Carregando…');
     return Promise.all([
-      API.listar('resultados', 'select=id,user_id,nome,turma,email,tipo,ref,dados,arquivo,criado_em&order=criado_em.desc&limit=5000'),
-      API.listar('conclusoes', 'select=user_id,atividade_id,automatica&limit=20000'),
-      API.listar('perfis', 'select=user_id,nome,turma,avatar,email&limit=5000').catch(function () { return []; })
+      API.listarTodos('resultados', 'select=id,user_id,nome,turma,email,tipo,ref,dados,arquivo,criado_em&order=criado_em.desc,id.desc'),
+      API.listarTodos('conclusoes', 'select=user_id,atividade_id,automatica&order=user_id,atividade_id'),
+      API.listarTodos('perfis', 'select=user_id,nome,turma,avatar,email&order=user_id').catch(function () { return []; })
     ]).then(function (r) {
       dados = r[0]; concl = r[1]; perf = {}; (r[2] || []).forEach(function (x) { perf[x.user_id] = x; }); msg('pmsg', 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' • ' + dados.length + ' registros');
       var ts = {}; dados.forEach(function (x) { ts[x.turma] = 1; }); var cur = $('fturma').value;
@@ -39,16 +39,24 @@
     var m = {}, t = $('fturma').value;
     dados.forEach(function (x) {
       if (t && x.turma !== t) return;
-      var a = m[x.user_id] || (m[x.user_id] = { id: x.user_id, nome: x.nome, turma: x.turma, email: x.email, prog: {}, quiz: null, prints: [], ultima: x.criado_em, ids: [] });
+      var a = m[x.user_id] || (m[x.user_id] = { id: x.user_id, nome: x.nome, turma: x.turma, email: x.email, prog: {}, quizzes: {}, prints: [], ultima: x.criado_em, ids: [] });
       var pf = perf[x.user_id]; if (pf) { a.nome = pf.nome || a.nome; a.turma = pf.turma || a.turma; a.avatar = pf.avatar || ''; }
       a.ids.push(x.id); if (x.criado_em > a.ultima) a.ultima = x.criado_em;
       if (x.tipo === 'progresso' && !a.prog[x.ref]) a.prog[x.ref] = x.dados;
-      else if (x.tipo === 'quiz') { if (!a.quiz) a.quiz = { ult: x.dados, melhor: x.dados.nota }; else if (x.dados.nota > a.quiz.melhor) a.quiz.melhor = x.dados.nota; }
+      else if (x.tipo === 'quiz') { var n = notaQuiz(x), qz = a.quizzes[x.ref]; if (!qz) a.quizzes[x.ref] = { ult: n, total: (x.dados || {}).total, melhor: n, vezes: 1 }; else { qz.vezes++; if (n > qz.melhor) qz.melhor = n; } }
       else if (x.tipo === 'print') a.prints.push(x);
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
   }
   // ===== prints (galeria e visualizador)
+  /* nota calculada de novo com o gabarito atual (corrige resultados antigos se o gabarito mudou) */
+  function notaQuiz(x) {
+    var d = x.dados || {}, z = quizzes[x.ref], rs = d.respostas;
+    if (!z || !rs || !z.perguntas || rs.length !== z.perguntas.length) return d.nota || 0;
+    return rs.filter(function (v, i) { return v === z.perguntas[i].c; }).length;
+  }
+  function nomeQuiz(ref) { return quizzes[ref] ? quizzes[ref].titulo : ref; }
+  function resumoQuiz(a) { var ks = Object.keys(a.quizzes); if (!ks.length) return '–'; if (ks.length === 1) { var q = a.quizzes[ks[0]]; return q.ult + '/' + q.total + (q.melhor !== q.ult ? ' (melhor ' + q.melhor + ')' : ''); } return ks.length + ' feitos'; }
   function rotulo(r) { return r === 'ex1' ? 'Montagem 1' : r === 'ex2' ? 'Montagem 2' : (r || 'Print'); }
   function urlPrint(path) { return urls[path] ? Promise.resolve(urls[path]) : API.urlAssinada('prints', path).then(function (u) { urls[path] = u; return u; }); }
   function pg(a, r) { var p = a.prog[r]; return p ? p.feitos.length + '/' + p.total : '–'; }
@@ -56,14 +64,15 @@
   function renderRes() {
     var l = agrupa(); window._l = l;
     $('tb').innerHTML = l.map(function (a, i) {
-      return '<tr class="lin" data-i="' + i + '"><td><div class="quem"><span class="av mdp" data-av="' + i + '"></span><span><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td>' + (a.quiz ? a.quiz.ult.nota + '/' + a.quiz.ult.total + (a.quiz.melhor !== a.quiz.ult.nota ? ' (melhor ' + a.quiz.melhor + ')' : '') : '–') + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
+      return '<tr class="lin" data-i="' + i + '"><td><div class="quem"><span class="av mdp" data-av="' + i + '"></span><span><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td title="' + esc(Object.keys(a.quizzes).map(nomeQuiz).join(', ')) + '">' + resumoQuiz(a) + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
     }).join('') || '<tr><td colspan="8">Nenhum resultado ainda.</td></tr>';
     document.querySelectorAll('[data-av]').forEach(function (el) { var a = l[+el.getAttribute('data-av')]; API.avatar(el, a.nome, a.avatar); });
     document.querySelectorAll('.lin').forEach(function (tr) { tr.addEventListener('click', function () { detalhe(+tr.getAttribute('data-i')); }); }); $('det').hidden = true;
   }
   function detalhe(i) {
     var a = window._l[i], fe = feitasDe(a).map(function (c) { return ativs.filter(function (x) { return x.id === c.atividade_id; })[0]; }).filter(Boolean);
-    var h = '<h3>' + esc(a.nome) + ' • ' + esc(a.turma) + '</h3><p>' + esc(a.email) + '<br>Montagem 1: <b>' + pg(a, 'ex1') + '</b> • Montagem 2: <b>' + pg(a, 'ex2') + '</b>' + (a.quiz ? ' • Quiz: <b>' + a.quiz.ult.nota + '/' + a.quiz.ult.total + '</b>' : '') + '</p>';
+    var h = '<h3>' + esc(a.nome) + ' • ' + esc(a.turma) + '</h3><p>' + esc(a.email) + '<br>Montagem 1: <b>' + pg(a, 'ex1') + '</b> • Montagem 2: <b>' + pg(a, 'ex2') + '</b>' + '</p>';
+    var qk = Object.keys(a.quizzes); if (qk.length) h += '<h4 style="margin-top:14px">Quizzes</h4><ul>' + qk.map(function (k) { var q = a.quizzes[k]; return '<li>' + esc(nomeQuiz(k)) + ': <b>' + q.ult + '/' + q.total + '</b>' + (q.vezes > 1 ? ' • ' + q.vezes + ' tentativas, melhor ' + q.melhor : '') + '</li>'; }).join('') + '</ul>';
     h += '<h4 style="margin-top:14px">Atividades marcadas como feitas por ele(a)</h4>' + (fe.length ? '<ul>' + fe.map(function (x) { return '<li>' + esc(x.titulo) + '</li>'; }).join('') + '</ul>' : '<p>Nenhuma ainda.</p>');
     if (a.prints.length) h += '<h4>Prints</h4><div class="gal" id="gal"></div>';
     h += '<p><button class="btn sec mini" id="apagaAl" type="button">Apagar os resultados deste aluno</button></p>';
@@ -75,20 +84,23 @@
         .catch(function () { box.innerHTML += '<p>Não foi possível abrir.</p>'; });
     });
     $('apagaAl').addEventListener('click', function () {
-      if (!confirm('Apagar os resultados de ' + a.nome + '? Não dá para desfazer. (A conta do aluno continua.)')) return;
-      Promise.all(a.ids.map(function (id) { return API.apagar('resultados', id); })).then(carregaRes).catch(function (e) { alert('Erro: ' + e.message); });
+      API.confirma('Apagar os resultados de ' + a.nome + '?', 'Não dá para desfazer. A conta do aluno continua.', 'Apagar', true).then(function (ok) {
+        if (!ok) return;
+        Promise.all(a.ids.map(function (id) { return API.apagar('resultados', id); })).then(function () { a.prints.forEach(function (p) { API.removerArquivo('prints', p.arquivo).catch(function () {}); }); API.toast('Resultados apagados.'); carregaRes(); }).catch(function (e) { API.toast('Erro: ' + e.message, 'err'); });
+      });
     });
   }
   $('csv').addEventListener('click', function () {
-    var L = [['Nome', 'E-mail', 'Turma', 'Montagem 1 (passos)', 'Montagem 2 (passos)', 'Quiz (ultima nota)', 'Quiz (melhor nota)', 'Atividades feitas', 'Prints', 'Ultima atividade']];
-    agrupa().forEach(function (a) { L.push([a.nome, a.email, a.turma, pg(a, 'ex1'), pg(a, 'ex2'), a.quiz ? a.quiz.ult.nota : '', a.quiz ? a.quiz.melhor : '', feitasDe(a).length, a.prints.length, fmt(a.ultima)]); });
+    var g = agrupa(), refs = {}; g.forEach(function (a) { Object.keys(a.quizzes).forEach(function (k) { refs[k] = 1; }); }); refs = Object.keys(refs);
+    var L = [['Nome', 'E-mail', 'Turma', 'Montagem 1 (passos)', 'Montagem 2 (passos)'].concat(refs.map(function (k) { return nomeQuiz(k) + ' (acertos)'; })).concat(['Atividades feitas', 'Prints', 'Ultima atividade'])];
+    g.forEach(function (a) { L.push([a.nome, a.email, a.turma, pg(a, 'ex1'), pg(a, 'ex2')].concat(refs.map(function (k) { var q = a.quizzes[k]; return q ? q.ult + '/' + q.total : ''; })).concat([feitasDe(a).length, a.prints.length, fmt(a.ultima)])); });
     var csv = '﻿' + L.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
     var b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'resultados.csv'; a.click(); URL.revokeObjectURL(u);
   });
 
   // ===== dúvidas
   $('fduv').addEventListener('change', renderDuv); $('atDuv').addEventListener('click', carregaDuv);
-  function carregaDuv() { API.listar('duvidas', 'select=*&order=criado_em.desc&limit=1000').then(function (r) { duv = r; renderDuv(); }).catch(function (e) { if (!expirou(e)) $('duvs').innerHTML = '<p class="msg err">Erro: ' + esc(e.message) + '</p>'; }); }
+  function carregaDuv() { API.listarTodos('duvidas', 'select=*&order=criado_em.desc,id.desc').then(function (r) { duv = r; renderDuv(); }).catch(function (e) { if (!expirou(e)) $('duvs').innerHTML = '<p class="msg err">Erro: ' + esc(e.message) + '</p>'; }); }
   function renderDuv() {
     var so = $('fduv').value === 'pend', l = duv.filter(function (d) { return !so || !d.resposta; }), pend = duv.filter(function (d) { return !d.resposta; }).length;
     $('npend').textContent = pend ? ' (' + pend + ')' : '';
@@ -100,13 +112,13 @@
       var id = el.getAttribute('data-id'), m = el.querySelector('.msg'), dd = duv.filter(function (x) { return x.id === id; })[0], g = el.querySelector('.gal');
       if (g) dd.arquivos.forEach(function (pth) { var im = document.createElement('img'); im.alt = 'Print da dúvida'; im.style.cssText = 'width:130px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in'; g.appendChild(im); API.urlAssinada('prints', pth).then(function (u) { im.src = u; im.addEventListener('click', function () { Lb.abre(dd.arquivos.map(function (q) { return { path: q, titulo: dd.nome + ' • ' + dd.turma, sub: 'Dúvida • ' + fmt(dd.criado_em) }; }), dd.arquivos.indexOf(pth)); }); }).catch(function () { im.remove(); }); });
       el.querySelector('.rsp').addEventListener('click', function () { var t = el.querySelector('textarea').value.trim(); if (!t) { m.textContent = 'Escreva a resposta.'; return; } API.atualizar('duvidas', id, { resposta: t, respondido_em: new Date().toISOString() }).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
-      el.querySelector('.apg').addEventListener('click', function () { if (confirm('Apagar esta dúvida?')) API.apagar('duvidas', id).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); });
+      el.querySelector('.apg').addEventListener('click', function () { API.confirma('Apagar esta dúvida?', 'O aluno também deixa de ver a dúvida e a resposta.', 'Apagar', true).then(function (ok) { if (ok) API.apagar('duvidas', id).then(carregaDuv).catch(function (e) { m.textContent = 'Erro: ' + e.message; }); }); });
     });
   }
 
   // ===== aulas e atividades
   function carregaAulas() {
-    return Promise.all([API.listar('aulas', 'select=*&order=data.desc'), API.listar('atividades', 'select=*&order=ordem.asc,criado_em.asc')]).then(function (r) { aulas = r[0]; ativs = r[1]; renderAulas(); })
+    return Promise.all([API.listar('aulas', 'select=*&order=data.desc'), API.listar('atividades', 'select=*&order=ordem.asc,criado_em.asc'), API.listar('quizzes', 'select=ref,titulo,perguntas').catch(function () { return []; })]).then(function (r) { aulas = r[0]; ativs = r[1]; quizzes = {}; (r[2] || []).forEach(function (z) { quizzes[z.ref] = z; }); renderAulas(); })
       .catch(function (e) { if (!expirou(e)) $('aulasLista').innerHTML = '<p class="msg err">Erro: ' + esc(e.message) + '</p>'; });
   }
   function opcoesAula(sel) { return '<option value="">Sem aula (material do curso)</option>' + aulas.map(function (a) { return '<option value="' + a.id + '"' + (a.id === sel ? ' selected' : '') + '>' + dbr(a.data) + ' • ' + esc(a.titulo) + '</option>'; }).join(''); }
@@ -120,18 +132,25 @@
         return '<tr data-id="' + x.id + '"><td>' + esc(x.titulo) + '</td><td>' + (x.tipo === 'material' ? (x.arquivo ? 'Arquivo enviado' : 'Arquivo/link do site') : x.tipo === 'montagem' ? 'Montagem interativa' : 'Quiz') + '</td><td><select class="mv" style="padding:5px 8px;font-size:13px">' + opcoesAula(x.aula_id) + '</select></td><td>' + (x.visivel ? 'Sim' : 'Não') + '</td><td style="white-space:nowrap"><button class="btn sec mini rn" type="button">Renomear</button> <button class="btn sec mini vs" type="button">' + (x.visivel ? 'Ocultar' : 'Mostrar') + '</button> <button class="btn sec mini dl" type="button">Apagar</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="vazio">Nenhuma atividade.</p>') + '</div>';
     }).join('');
-    function ok(p) { return p.then(function () { return carregaAulas(); }).catch(function (e) { alert('Erro: ' + e.message); }); }
-    document.querySelectorAll('.ea').forEach(function (b) { b.addEventListener('click', function () { var a = aulas.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; var t = prompt('Título da aula:', a.titulo); if (t === null) return; var d = prompt('Data (AAAA-MM-DD):', a.data); if (t.trim().length > 1 && /^\d{4}-\d{2}-\d{2}$/.test(d || '')) ok(API.atualizar('aulas', a.id, { titulo: t.trim(), data: d })); else alert('Título ou data inválidos.'); }); });
+    function ok(p) { return p.then(function () { return carregaAulas(); }).catch(function (e) { API.toast('Erro: ' + e.message, 'err'); }); }
+    document.querySelectorAll('.ea').forEach(function (b) { b.addEventListener('click', function () {
+      var a = aulas.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+      API.formulario({ titulo: 'Editar aula', campos: [{ id: 'data', rotulo: 'Data', tipo: 'date', valor: a.data }, { id: 'titulo', rotulo: 'Título', valor: a.titulo, max: 120 }, { id: 'resumo', rotulo: 'Resumo (opcional)', valor: a.resumo || '', max: 300 }],
+        valida: function (v) { if (v.titulo.length < 2) return 'Escreva o título.'; if (!/^\d{4}-\d{2}-\d{2}$/.test(v.data)) return 'Escolha a data.'; } })
+        .then(function (v) { if (v) ok(API.atualizar('aulas', a.id, { titulo: v.titulo, data: v.data, resumo: v.resumo || null })); });
+    }); });
     document.querySelectorAll('.va').forEach(function (b) { b.addEventListener('click', function () { var a = aulas.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; ok(API.atualizar('aulas', a.id, { visivel: !a.visivel })); }); });
-    document.querySelectorAll('.da').forEach(function (b) { b.addEventListener('click', function () { var a = aulas.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (confirm('Apagar a aula "' + a.titulo + '"? As atividades dela vão para "Sem aula".')) ok(API.apagar('aulas', a.id)); }); });
+    document.querySelectorAll('.da').forEach(function (b) { b.addEventListener('click', function () { var a = aulas.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; API.confirma('Apagar a aula "' + a.titulo + '"?', 'As atividades dela vão para "Sem aula". A presença e o termômetro desta aula serão perdidos.', 'Apagar aula', true).then(function (sim) { if (sim) ok(API.apagar('aulas', a.id)); }); }); });
     document.querySelectorAll('#aulasLista tr[data-id]').forEach(function (tr) {
       var id = tr.getAttribute('data-id'), x = ativs.filter(function (y) { return y.id === id; })[0];
       tr.querySelector('.mv').addEventListener('change', function (e) { ok(API.atualizar('atividades', id, { aula_id: e.target.value || null })); });
-      tr.querySelector('.rn').addEventListener('click', function () { var t = prompt('Novo título:', x.titulo); if (t && t.trim().length > 1) ok(API.atualizar('atividades', id, { titulo: t.trim() })); });
+      tr.querySelector('.rn').addEventListener('click', function () { API.formulario({ titulo: 'Renomear atividade', campos: [{ id: 't', rotulo: 'Novo título', valor: x.titulo, max: 120 }], valida: function (v) { if (v.t.length < 2) return 'Escreva o título.'; } }).then(function (v) { if (v) ok(API.atualizar('atividades', id, { titulo: v.t })); }); });
       tr.querySelector('.vs').addEventListener('click', function () { ok(API.atualizar('atividades', id, { visivel: !x.visivel })); });
       tr.querySelector('.dl').addEventListener('click', function () {
-        if (!confirm('Apagar "' + x.titulo + '"?' + (x.arquivo ? ' O arquivo enviado também será apagado.' : x.tipo === 'material' ? ' (Se for arquivo do site, ele continua no GitHub.)' : ' O progresso dos alunos nesta atividade deixa de contar.'))) return;
-        (x.arquivo ? API.removerArquivo('material', x.arquivo).catch(function () {}) : Promise.resolve()).then(function () { return ok(API.apagar('atividades', id)); });
+        API.confirma('Apagar "' + x.titulo + '"?', x.arquivo ? 'O arquivo enviado também será apagado.' : x.tipo === 'material' ? 'Se for arquivo do site, ele continua no GitHub.' : 'O progresso dos alunos nesta atividade deixa de contar.', 'Apagar', true).then(function (sim) {
+          if (!sim) return;
+          (x.arquivo ? API.removerArquivo('material', x.arquivo).catch(function () {}) : Promise.resolve()).then(function () { return ok(API.apagar('atividades', id)); });
+        });
       });
     });
   }
