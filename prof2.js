@@ -1,10 +1,9 @@
-/* Painel do professor: visão geral, prints (avaliação), comunidade (moderação), alunos (administração), presença e avisos. */
+/* Painel do professor: visão geral, prints (avaliação), comunidade (moderação), alunos (administração) e avisos. */
 (function () {
   var esc = API.esc, fmt = API.fmt;
   function $(i) { return document.getElementById(i); }
-  function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dbr(d) { var p = d.split('-'); return p[2] + '/' + p[1]; }
-  var S = { carregado: false, aulas: [], perfis: {}, pub: {}, res: [], aval: {}, pres: [], fb: [], posts: [], coms: [], curt: [], den: [], avisos: [], duv: [] }, atual = 'geral', erros = [];
+  var S = { carregado: false, aulas: [], perfis: {}, pub: {}, res: [], aval: {}, fb: [], posts: [], coms: [], curt: [], den: [], avisos: [], duv: [] }, atual = 'geral', erros = [];
   function rot(r) { return /^ex\d$/.test(r || '') ? 'Montagem ' + r.slice(2) : (r || 'Print'); }
   function q(t, query) { return API.listarTodos(t, query).catch(function (e) { erros.push(t + ': ' + e.message); return []; }); }
   function alunos() { return Object.keys(S.pub).filter(function (k) { return !S.pub[k].professor; }).map(function (k) { var p = S.pub[k], f = S.perfis[k] || {}; return { id: k, nome: p.nome || f.nome || '?', turma: p.turma || f.turma || '-', avatar: p.avatar, email: f.email || '', silenciado: !!p.silenciado }; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }); }
@@ -13,11 +12,11 @@
     erros = [];
     return Promise.all([q('aulas', 'select=*&order=data.asc'), q('perfis', 'select=*&order=user_id'), q('perfis_publicos', 'select=*&order=user_id'),
       q('resultados', 'select=id,user_id,nome,turma,tipo,ref,arquivo,criado_em&order=criado_em.desc,id.desc'), q('avaliacoes', 'select=*&order=resultado_id'),
-      q('presencas', 'select=*&order=criado_em,user_id'), q('feedback_aula', 'select=*&order=aula_id,user_id'), q('posts', 'select=*&order=criado_em.desc,id'), q('comentarios', 'select=*&order=criado_em.asc,id'),
+      q('feedback_aula', 'select=*&order=aula_id,user_id'), q('posts', 'select=*&order=criado_em.desc,id'), q('comentarios', 'select=*&order=criado_em.asc,id'),
       q('curtidas', 'select=post_id,user_id&order=post_id,user_id'), q('denuncias', 'select=*&order=criado_em.desc,id'), q('avisos', 'select=*&order=criado_em.desc,id'), q('duvidas', 'select=id,user_id,nome,resposta,criado_em&order=criado_em.desc,id')
     ]).then(function (r) {
       S.aulas = r[0]; S.perfis = {}; r[1].forEach(function (x) { S.perfis[x.user_id] = x; }); S.pub = {}; r[2].forEach(function (x) { S.pub[x.user_id] = x; });
-      S.res = r[3]; S.aval = {}; r[4].forEach(function (x) { S.aval[x.resultado_id] = x; }); S.pres = r[5]; S.fb = r[6]; S.posts = r[7]; S.coms = r[8]; S.curt = r[9]; S.den = r[10]; S.avisos = r[11]; S.duv = r[12];
+      S.res = r[3]; S.aval = {}; r[4].forEach(function (x) { S.aval[x.resultado_id] = x; }); S.fb = r[5]; S.posts = r[6]; S.coms = r[7]; S.curt = r[8]; S.den = r[9]; S.avisos = r[10]; S.duv = r[11];
       S.carregado = true; badges();
     });
   }
@@ -26,7 +25,7 @@
     setB('nprints', pr); setB('ncom', dn);
   }
   function setB(id, n) { var e = $(id); if (e) e.textContent = n ? ' (' + n + ')' : ''; }
-  function abre(id) { atual = id; if (!S.carregado) return; var m = { geral: geral, prints: prints, com: com, alunos: alunosTab, pres: presenca, avisos: avisosTab }[id]; if (m) m(); }
+  function abre(id) { atual = id; if (!S.carregado) return; var m = { geral: geral, prints: prints, com: com, alunos: alunosTab, avisos: avisosTab }[id]; if (m) m(); }
   function recarrega() { return carrega().then(function () { abre(atual); if (erros.length) API.toast('Alguns dados não carregaram: ' + erros[0], 'err'); }); }
   document.addEventListener('prof-pronto', function () { carrega().then(function () { abre(atual); if (erros.length) API.toast('Alguns dados não carregaram: ' + erros[0], 'err'); }); });
   document.addEventListener('aba', function (e) { abre(e.detail); });
@@ -41,12 +40,11 @@
 
   // ================= VISÃO GERAL
   function geral() {
-    var al = alunos(), hoje = hojeISO(), aulaHoje = S.aulas.filter(function (a) { return a.data === hoje; })[0];
-    var presHoje = aulaHoje ? S.pres.filter(function (p) { return p.aula_id === aulaHoje.id; }).length : 0;
+    var al = alunos();
     var semAval = S.res.filter(function (x) { return x.tipo === 'print' && !S.aval[x.id]; }).length, duvP = S.duv.filter(function (d) { return !d.resposta; }).length, den = S.den.filter(function (d) { return !d.resolvida; }).length;
     var d24 = S.posts.filter(function (p) { return Date.now() - new Date(p.criado_em).getTime() < 864e5; }).length;
     function card(ic, n, rot2, aba, destaque) { return '<button type="button" class="stat' + (destaque && n ? ' alerta' : '') + '" data-ir="' + aba + '"><span class="st-i">' + ic + '</span><b>' + n + '</b><small>' + rot2 + '</small></button>'; }
-    var h = '<div class="stats">' + card('👥', al.length, 'alunos cadastrados', 'alunos') + card('✋', aulaHoje ? presHoje + '/' + al.length : '–', aulaHoje ? 'presentes hoje' : 'sem aula hoje', 'pres') + card('🖼️', semAval, 'prints sem avaliação', 'prints', true) + card('❓', duvP, 'dúvidas sem resposta', 'duv', true) + card('🚩', den, 'denúncias abertas', 'com', true) + card('💬', d24, 'publicações em 24 h', 'com') + '</div>';
+    var h = '<div class="stats">' + card('👥', al.length, 'alunos cadastrados', 'alunos') + card('🖼️', semAval, 'prints sem avaliação', 'prints', true) + card('❓', duvP, 'dúvidas sem resposta', 'duv', true) + card('🚩', den, 'denúncias abertas', 'com', true) + card('💬', d24, 'publicações em 24 h', 'com') + '</div>';
     // termômetro
     var comFb = S.aulas.filter(function (a) { return S.fb.some(function (f) { return f.aula_id === a.id; }); }), sel = (window._geralAula && comFb.some(function (a) { return a.id === window._geralAula; })) ? window._geralAula : (comFb.length ? comFb[comFb.length - 1].id : '');
     h += '<div class="grid2"><div class="card"><h3>Termômetro da aula</h3>';
@@ -59,7 +57,7 @@
     }
     h += '</div>';
     // atenção
-    var ativos = {}; S.res.forEach(function (x) { ativos[x.user_id] = 1; }); S.pres.forEach(function (p) { ativos[p.user_id] = 1; });
+    var ativos = {}; S.res.forEach(function (x) { ativos[x.user_id] = 1; });
     var parados = al.filter(function (a) { return !ativos[a.id]; }), silenc = al.filter(function (a) { return a.silenciado; });
     var ajust = {}; S.res.filter(function (x) { return x.tipo === 'print' && S.aval[x.id] && S.aval[x.id].status === 'ajustar'; }).forEach(function (x) { ajust[x.user_id] = 1; });
     h += '<div class="card"><h3>Precisa de atenção</h3>';
@@ -71,7 +69,6 @@
     S.res.filter(function (x) { return x.tipo === 'print'; }).slice(0, 8).forEach(function (x) { ev.push({ t: x.criado_em, ic: '🖼️', u: x.user_id, tx: 'enviou um print de ' + rot(x.ref), ir: 'prints' }); });
     S.duv.slice(0, 8).forEach(function (d) { ev.push({ t: d.criado_em, ic: '❓', u: d.user_id, tx: 'enviou uma dúvida' + (d.resposta ? '' : ' (sem resposta)'), ir: 'duv' }); });
     S.posts.slice(0, 8).forEach(function (p) { ev.push({ t: p.criado_em, ic: '💬', u: p.user_id, tx: 'publicou “' + p.titulo + '”', ir: 'com' }); });
-    S.pres.slice().sort(function (a, b) { return a.criado_em < b.criado_em ? 1 : -1; }).slice(0, 6).forEach(function (p) { ev.push({ t: p.criado_em, ic: '✋', u: p.user_id, tx: 'marcou presença', ir: 'pres' }); });
     ev.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
     h += '<div class="card"><h3>Atividade recente</h3>' + (ev.slice(0, 14).map(function (e) { return '<button type="button" class="ev" data-ir="' + e.ir + '"><span class="av mdp" data-u="' + e.u + '"></span><span><b>' + esc(pessoa(e.u).nome) + '</b> ' + esc(e.tx) + '<small>' + API.tempo(e.t) + '</small></span><span class="ev-i">' + e.ic + '</span></button>'; }).join('') || '<p class="vazio">Nada por enquanto.</p>') + '</div>';
     var box = $('aba-geral'); box.innerHTML = '<div class="bar"><h2 style="margin:0;flex:1">Visão geral</h2><button class="btn sec mini" id="gAtual" type="button">Atualizar</button></div>' + h;
@@ -226,21 +223,20 @@
   var af = { busca: '', turma: '' };
   function alunosTab() {
     var al = alunos(), box = $('aba-alunos'), turmas = {}; al.forEach(function (a) { turmas[a.turma] = 1; });
-    var aulasValidas = S.aulas.filter(function (a) { return a.data <= hojeISO(); }), desde = S.pres.length ? S.aulas.filter(function (a) { return S.pres.some(function (p) { return p.aula_id === a.id; }); }).map(function (a) { return a.data; }).sort()[0] : hojeISO(), totAulas = aulasValidas.filter(function (a) { return a.data >= desde; }).length;
     var lista = al.filter(function (a) { return (!af.turma || a.turma === af.turma) && (!af.busca || (a.nome + ' ' + a.email).toLowerCase().indexOf(af.busca.toLowerCase()) >= 0); });
     function dadosDe(a) {
-      var pr = S.pres.filter(function (p) { return p.user_id === a.id; }).length, np = S.res.filter(function (x) { return x.user_id === a.id && x.tipo === 'print'; }).length, ultimo = ''; S.res.forEach(function (x) { if (x.user_id === a.id && x.criado_em > ultimo) ultimo = x.criado_em; }); S.pres.forEach(function (x) { if (x.user_id === a.id && x.criado_em > ultimo) ultimo = x.criado_em; });
-      return { pr: pr, np: np, ult: ultimo, posts: S.posts.filter(function (x) { return x.user_id === a.id; }).length, duv: S.duv.filter(function (x) { return x.user_id === a.id; }).length };
+      var np = S.res.filter(function (x) { return x.user_id === a.id && x.tipo === 'print'; }).length, ultimo = ''; S.res.forEach(function (x) { if (x.user_id === a.id && x.criado_em > ultimo) ultimo = x.criado_em; });
+      return { np: np, ult: ultimo, posts: S.posts.filter(function (x) { return x.user_id === a.id; }).length, duv: S.duv.filter(function (x) { return x.user_id === a.id; }).length };
     }
     box.innerHTML = '<div class="card"><div class="bar"><h2 style="margin:0;flex:1">Alunos (' + al.length + ')</h2><button class="btn sec mini" id="alCsv" type="button">Baixar lista (CSV)</button><button class="btn sec mini" id="alAtual" type="button">Atualizar</button></div><div class="bar"><input type="search" id="alBusca" placeholder="Buscar por nome ou e-mail" value="' + esc(af.busca) + '" style="flex:1;min-width:200px"><select id="alTurma" aria-label="Turma"><option value="">Todas as turmas</option>' + Object.keys(turmas).sort().map(function (t) { return '<option' + (af.turma === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="tw"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Presenças</th><th>Prints</th><th>Posts</th><th>Dúvidas</th><th>Última atividade</th><th></th></tr></thead><tbody>' + lista.map(function (a) {
-        var d = dadosDe(a); return '<tr><td><div class="quem"><span class="av mdp" data-u="' + a.id + '"></span><span><b>' + esc(a.nome) + '</b>' + (a.silenciado ? ' <span class="chip st aj">Silenciado(a)</span>' : '') + '<br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + d.pr + (totAulas ? '/' + totAulas : '') + '</td><td>' + d.np + '</td><td>' + d.posts + '</td><td>' + d.duv + '</td><td>' + (d.ult ? API.tempo(d.ult) : '<span class="msg" style="margin:0">nunca</span>') + '</td><td><button class="btn sec mini" data-ed="' + a.id + '" type="button">Gerenciar</button></td></tr>';
+      '<div class="tw"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Prints</th><th>Posts</th><th>Dúvidas</th><th>Última atividade</th><th></th></tr></thead><tbody>' + lista.map(function (a) {
+        var d = dadosDe(a); return '<tr><td><div class="quem"><span class="av mdp" data-u="' + a.id + '"></span><span><b>' + esc(a.nome) + '</b>' + (a.silenciado ? ' <span class="chip st aj">Silenciado(a)</span>' : '') + '<br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + d.np + '</td><td>' + d.posts + '</td><td>' + d.duv + '</td><td>' + (d.ult ? API.tempo(d.ult) : '<span class="msg" style="margin:0">nunca</span>') + '</td><td><button class="btn sec mini" data-ed="' + a.id + '" type="button">Gerenciar</button></td></tr>';
       }).join('') + '</tbody></table></div>' + (lista.length ? '' : '<p class="vazio">Nenhum aluno encontrado.</p>') + '</div>';
     pintaAvatares(box);
     $('alBusca').addEventListener('input', function () { af.busca = $('alBusca').value; var p = $('alBusca').selectionStart; alunosTab(); $('alBusca').focus(); $('alBusca').setSelectionRange(p, p); });
     $('alTurma').addEventListener('change', function () { af.turma = $('alTurma').value; alunosTab(); });
     $('alAtual').addEventListener('click', function () { recarrega().then(function () { API.toast('Atualizado.'); }); });
-    $('alCsv').addEventListener('click', function () { csv('alunos.csv', [['Nome', 'E-mail', 'Turma', 'Presenças', 'Prints', 'Posts', 'Dúvidas', 'Silenciado']].concat(al.map(function (a) { var d = dadosDe(a); return [a.nome, a.email, a.turma, d.pr, d.np, d.posts, d.duv, a.silenciado ? 'sim' : 'não']; }))); });
+    $('alCsv').addEventListener('click', function () { csv('alunos.csv', [['Nome', 'E-mail', 'Turma', 'Prints', 'Posts', 'Dúvidas', 'Silenciado']].concat(al.map(function (a) { var d = dadosDe(a); return [a.nome, a.email, a.turma, d.np, d.posts, d.duv, a.silenciado ? 'sim' : 'não']; }))); });
     box.querySelectorAll('[data-ed]').forEach(function (b) { b.addEventListener('click', function () { editaAluno(b.getAttribute('data-ed')); }); });
   }
   function editaAluno(id) {
@@ -260,38 +256,6 @@
     $('eDel').addEventListener('click', function () {
       fecha(); API.dialogo({ titulo: 'Excluir a conta de ' + a.nome + '?', texto: 'Isso apaga a conta, os resultados, os prints e as dúvidas dessa pessoa. Não dá para desfazer. Para confirmar, digite EXCLUIR.', ok: 'Excluir conta', perigo: true, campo: { dica: 'EXCLUIR' }, exige: 'EXCLUIR' }).then(function (v) {
         if (!v) return; API.edge('admin-alunos', { acao: 'excluir', user_id: id }).then(function () { API.toast('Conta excluída.'); recarrega(); }).catch(agoraErro);
-      });
-    });
-  }
-
-  // ================= PRESENÇA
-  var pr = { aula: '' };
-  function presenca() {
-    var box = $('aba-pres'), hoje = hojeISO(), passadas = S.aulas.filter(function (a) { return a.data <= hoje; });
-    if (!pr.aula || !S.aulas.some(function (a) { return a.id === pr.aula; })) { var h0 = S.aulas.filter(function (a) { return a.data === hoje; })[0]; pr.aula = (h0 || passadas[passadas.length - 1] || S.aulas[S.aulas.length - 1] || {}).id || ''; }
-    var au = S.aulas.filter(function (a) { return a.id === pr.aula; })[0], al = alunos();
-    if (!au) { box.innerHTML = '<div class="card"><p class="vazio">Nenhuma aula cadastrada.</p></div>'; return; }
-    var pres = {}; S.pres.filter(function (p) { return p.aula_id === au.id; }).forEach(function (p) { pres[p.user_id] = p; });
-    var n = al.filter(function (a) { return pres[a.id]; }).length, fs = S.fb.filter(function (f) { return f.aula_id === au.id; });
-    var desde = S.pres.length ? S.aulas.filter(function (a) { return S.pres.some(function (p) { return p.aula_id === a.id; }); }).map(function (a) { return a.data; }).sort()[0] : hoje, cols = passadas.filter(function (a) { return a.data >= desde; });
-    var h = '<div class="card"><div class="bar"><h2 style="margin:0;flex:1">Presença</h2><button class="btn sec mini" id="prAtual" type="button">Atualizar</button></div><div class="bar"><select id="prAula" aria-label="Aula">' + S.aulas.slice().reverse().map(function (a) { return '<option value="' + a.id + '"' + (a.id === au.id ? ' selected' : '') + '>' + dbr(a.data) + ' • ' + esc(a.titulo) + (a.data === hoje ? ' (hoje)' : '') + '</option>'; }).join('') + '</select><button class="btn sec mini" id="prCsv" type="button">Baixar lista da aula (CSV)</button><button class="btn sec mini" id="prCsvG" type="button">Baixar frequência geral (CSV)</button></div>' +
-      '<div class="stats pequeno"><div class="stat"><b>' + n + '/' + al.length + '</b><small>presentes (' + (al.length ? Math.round(100 * n / al.length) : 0) + '%)</small></div><div class="stat"><b>' + fs.length + '</b><small>respostas do termômetro</small></div></div>' +
-      '<div class="tw"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Situação</th><th>Termômetro</th><th></th></tr></thead><tbody>' + al.map(function (a) {
-        var p = pres[a.id], f = fs.filter(function (x) { return x.user_id === a.id; })[0];
-        return '<tr><td><div class="quem"><span class="av mdp" data-u="' + a.id + '"></span><b>' + esc(a.nome) + '</b></div></td><td>' + esc(a.turma) + '</td><td>' + (p ? '<span class="chip st ok">✓ Presente ' + new Date(p.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + (p.manual ? ' (manual)' : '') + '</span>' : '<span class="chip st">Ausente</span>') + '</td><td>' + (f ? ['', '😕', '🙂', '😀'][f.nivel] + (f.comentario ? ' <small>' + esc(f.comentario) + '</small>' : '') : '–') + '</td><td><button class="btn sec mini" data-pm="' + a.id + '" type="button">' + (p ? 'Remover presença' : 'Marcar presente') + '</button></td></tr>';
-      }).join('') + '</tbody></table></div></div>';
-    h += '<div class="card"><h3>Frequência geral (desde ' + dbr(desde) + ')</h3><p class="msg">Considera as aulas a partir da primeira com presença registrada.</p><div class="tw"><table class="mat"><thead><tr><th>Aluno</th>' + cols.map(function (a) { return '<th title="' + esc(a.titulo) + '">' + dbr(a.data) + '</th>'; }).join('') + '<th>%</th></tr></thead><tbody>' + al.map(function (a) { var c = 0; var tds = cols.map(function (au2) { var ok = S.pres.some(function (p) { return p.aula_id === au2.id && p.user_id === a.id; }); if (ok) c++; return '<td class="' + (ok ? 'sim' : 'nao') + '">' + (ok ? '✓' : '·') + '</td>'; }).join(''); return '<tr><td>' + esc(a.nome) + '</td>' + tds + '<td><b>' + (cols.length ? Math.round(100 * c / cols.length) : 0) + '%</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
-    box.innerHTML = h; pintaAvatares(box);
-    $('prAula').addEventListener('change', function () { pr.aula = $('prAula').value; presenca(); });
-    $('prAtual').addEventListener('click', function () { recarrega().then(function () { API.toast('Atualizado.'); }); });
-    $('prCsv').addEventListener('click', function () { csv('presenca-' + au.data + '.csv', [['Aluno', 'Turma', 'Presente', 'Hora', 'Registro']].concat(al.map(function (a) { var p = pres[a.id]; return [a.nome, a.turma, p ? 'sim' : 'não', p ? new Date(p.criado_em).toLocaleTimeString('pt-BR') : '', p ? (p.manual ? 'manual' : 'pelo aluno') : '']; }))); });
-    $('prCsvG').addEventListener('click', function () { csv('frequencia-geral.csv', [['Aluno', 'Turma'].concat(cols.map(function (a) { return dbr(a.data); })).concat(['Presenças', '%'])].concat(al.map(function (a) { var c = 0, l = cols.map(function (au2) { var ok = S.pres.some(function (p) { return p.aula_id === au2.id && p.user_id === a.id; }); if (ok) c++; return ok ? 'P' : 'F'; }); return [a.nome, a.turma].concat(l).concat([c, cols.length ? Math.round(100 * c / cols.length) + '%' : '0%']); }))); });
-    box.querySelectorAll('[data-pm]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var uid = b.getAttribute('data-pm'), p = pres[uid]; b.disabled = true;
-        (p ? API.apagarFiltro('presencas', 'aula_id=eq.' + au.id + '&user_id=eq.' + uid) : API.inserir('presencas', { aula_id: au.id, user_id: uid, manual: true })).then(function () {
-          if (p) S.pres = S.pres.filter(function (x) { return !(x.aula_id === au.id && x.user_id === uid); }); else S.pres.push({ aula_id: au.id, user_id: uid, manual: true, criado_em: new Date().toISOString() }); presenca();
-        }).catch(function (e) { b.disabled = false; agoraErro(e); });
       });
     });
   }

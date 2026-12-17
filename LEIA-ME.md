@@ -4,7 +4,6 @@
 - `professor.html`: painel do professor (resultados, dúvidas, aulas e material)
 - `estilo.css`, `app.js`, `recursos.js`, `prof.js`, `prof2.js`, `prof3.js`, `comum.js`, `config.js`
 - `migracoes/`: mudanças no banco, para rodar no SQL Editor do Supabase na ordem das datas
-- `aulas/`: arquivos do histórico (slides, exercícios, planejamento)
 - `supabase.sql`: registro das tabelas e regras
 
 ## Como funciona
@@ -22,4 +21,4 @@
 
 ## Limites
 - Sem confirmação de e-mail, alguém pode se cadastrar com o e-mail de outra pessoa.
-- Arquivos da pasta `aulas/` são públicos (repositório público). Arquivos enviados pelo painel ficam privados no Storage. Não coloque dados pessoais (CPF) em nenhum deles.
+- Slides e exercícios não ficam no repositório (a pasta `aulas/` é só local, no `.gitignore`): envie pelo painel, que guarda no Storage privado. Não coloque dados pessoais (CPF) nos arquivos.
