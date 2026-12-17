@@ -39,7 +39,7 @@
     el.hidden = false;
     el.innerHTML = '<div class="aviso-p ajuste"><div class="ap-ic">🛠️</div><div class="ap-tx"><b>O professor pediu ajustes no seu print</b>' + dados.ajustes.map(function (a) { return '<p>' + esc(rot(a.ref)) + (a.comentario ? ': “' + esc(a.comentario) + '”' : '') + ' <button type="button" class="link" data-ajusta="' + esc(a.ref) + '">Ver agora</button></p>'; }).join('') + '</div></div>';
   }
-  function rot(r) { return r === 'ex1' ? 'Montagem 1' : r === 'ex2' ? 'Montagem 2' : r; }
+  function rot(r) { return /^ex\d$/.test(r) ? 'Montagem ' + r.slice(2) : r; }
   function desenhaHoje() {
     var au = aulas.filter(function (a) { return a.data === hojeISO(); })[0], el = $('hoje');
     if (!au) { el.hidden = true; return; }

@@ -157,9 +157,9 @@
   function mostra(v) {
     var hash = v, qref = v === 'quiz' ? 'quiz1' : (/^quiz\//.test(v) ? v.slice(5) : null);
     if (qref) { v = 'quiz'; hash = 'quiz/' + qref; desenhaQuiz(qref); }
-    var ids = ['aulas', 'ex1', 'ex2', 'quiz', 'duvidas', 'perfil', 'comunidade', 'recursos']; if (ids.indexOf(v) < 0) v = hash = 'aulas';
+    var ids = ['aulas', 'ex1', 'ex2', 'ex3', 'ex4', 'quiz', 'duvidas', 'perfil', 'comunidade', 'recursos']; if (ids.indexOf(v) < 0) v = hash = 'aulas';
     ids.forEach(function (i) { $('v-' + i).hidden = i !== v; });
-    var aba = (v === 'duvidas' || v === 'perfil' || v === 'comunidade' || v === 'recursos') ? v : 'aulas'; if (v === 'perfil') abrePerfil(); if (v === 'comunidade') Comunidade.abre(); else Comunidade.fecha(); if (v === 'ex1' || v === 'ex2') carregaMeus(v);
+    var aba = (v === 'duvidas' || v === 'perfil' || v === 'comunidade' || v === 'recursos') ? v : 'aulas'; if (v === 'perfil') abrePerfil(); if (v === 'comunidade') Comunidade.abre(); else Comunidade.fecha(); if (/^ex\d$/.test(v)) { carregaMeus(v); revelaSeJa(v); }
     if (v === 'recursos') Recursos.abre(aulas); if (v === 'duvidas') vistoDuvidas();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === aba); });
     try { history.replaceState(null, '', '#' + hash); } catch (e) {}
@@ -203,6 +203,16 @@
   });
 
   // ===== montagem
+  /* montagens 3 e 4: primeiro o rascunho (sem passos); o passo a passo aparece quando o aluno pede ou se já marcou algum passo */
+  function chaveRev(id) { return 'revela-' + (U ? U.id : '') + '-' + id; }
+  function revela(id) { var pp = $('pp-' + id), rb = $('rb-' + id); if (!pp) return; pp.hidden = false; if (rb) rb.hidden = true; }
+  function revelaSeJa(id) { var ja = false; try { ja = localStorage.getItem(chaveRev(id)) === '1'; } catch (e) {} if (ja || (prog[id] || []).length) revela(id); }
+  document.querySelectorAll('[data-revela]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-revela'); try { localStorage.setItem(chaveRev(id), '1'); } catch (e) {}
+      revela(id); $('pp-' + id).scrollIntoView({ behavior: 'smooth' });
+    });
+  });
   var timers = {};
   function feitos(id) { var r = []; document.querySelectorAll('.passo[data-ex="' + id + '"]').forEach(function (li) { if (li.querySelector('input').checked) r.push(+li.getAttribute('data-i')); }); return r; }
   function aplica(id, f) { document.querySelectorAll('.passo[data-ex="' + id + '"]').forEach(function (li) { li.querySelector('input').checked = f.indexOf(+li.getAttribute('data-i')) >= 0; }); atualiza(id); }

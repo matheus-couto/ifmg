@@ -5,7 +5,7 @@
   function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dbr(d) { var p = d.split('-'); return p[2] + '/' + p[1]; }
   var S = { carregado: false, aulas: [], perfis: {}, pub: {}, res: [], aval: {}, pres: [], fb: [], posts: [], coms: [], curt: [], den: [], avisos: [], duv: [] }, atual = 'geral', erros = [];
-  var ROT = { ex1: 'Montagem 1', ex2: 'Montagem 2' }; function rot(r) { return ROT[r] || r || 'Print'; }
+  function rot(r) { return /^ex\d$/.test(r || '') ? 'Montagem ' + r.slice(2) : (r || 'Print'); }
   function q(t, query) { return API.listarTodos(t, query).catch(function (e) { erros.push(t + ': ' + e.message); return []; }); }
   function alunos() { return Object.keys(S.pub).filter(function (k) { return !S.pub[k].professor; }).map(function (k) { var p = S.pub[k], f = S.perfis[k] || {}; return { id: k, nome: p.nome || f.nome || '?', turma: p.turma || f.turma || '-', avatar: p.avatar, email: f.email || '', silenciado: !!p.silenciado }; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }); }
   function pessoa(id) { var p = S.pub[id] || {}; return { nome: p.nome || 'Aluno(a)', turma: p.turma || '', avatar: p.avatar }; }
