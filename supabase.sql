@@ -98,3 +98,5 @@ grant select on public.perfis to authenticated;
 -- Edge function 'admin-alunos' (verify_jwt=false; valida app_metadata.papel='professor'): acoes atualizar/excluir.
 
 -- ===== 2026-12-15: quizzes e recursos -> veja migracoes/2026-12-15-quizzes-e-recursos.sql
+
+-- ===== 2026-12-17: aula "Do rascunho ao FlutterFlow" (montagens ex3/ex4 e quiz-telas) -> veja migracoes/2026-12-17-aula-telas-complexas.sql

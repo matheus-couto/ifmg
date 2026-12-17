@@ -57,21 +57,21 @@
   }
   function nomeQuiz(ref) { return quizzes[ref] ? quizzes[ref].titulo : ref; }
   function resumoQuiz(a) { var ks = Object.keys(a.quizzes); if (!ks.length) return '–'; if (ks.length === 1) { var q = a.quizzes[ks[0]]; return q.ult + '/' + q.total + (q.melhor !== q.ult ? ' (melhor ' + q.melhor + ')' : ''); } return ks.length + ' feitos'; }
-  function rotulo(r) { return r === 'ex1' ? 'Montagem 1' : r === 'ex2' ? 'Montagem 2' : (r || 'Print'); }
+  function rotulo(r) { return /^ex\d$/.test(r || '') ? 'Montagem ' + r.slice(2) : (r || 'Print'); }
   function urlPrint(path) { return urls[path] ? Promise.resolve(urls[path]) : API.urlAssinada('prints', path).then(function (u) { urls[path] = u; return u; }); }
   function pg(a, r) { var p = a.prog[r]; return p ? p.feitos.length + '/' + p.total : '–'; }
   function feitasDe(a) { return concl.filter(function (c) { return c.user_id === a.id && !c.automatica; }); }
   function renderRes() {
     var l = agrupa(); window._l = l;
     $('tb').innerHTML = l.map(function (a, i) {
-      return '<tr class="lin" data-i="' + i + '"><td><div class="quem"><span class="av mdp" data-av="' + i + '"></span><span><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td title="' + esc(Object.keys(a.quizzes).map(nomeQuiz).join(', ')) + '">' + resumoQuiz(a) + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
-    }).join('') || '<tr><td colspan="8">Nenhum resultado ainda.</td></tr>';
+      return '<tr class="lin" data-i="' + i + '"><td><div class="quem"><span class="av mdp" data-av="' + i + '"></span><span><b>' + esc(a.nome) + '</b><br><small>' + esc(a.email) + '</small></span></div></td><td>' + esc(a.turma) + '</td><td>' + pg(a, 'ex1') + '</td><td>' + pg(a, 'ex2') + '</td><td>' + pg(a, 'ex3') + '</td><td>' + pg(a, 'ex4') + '</td><td title="' + esc(Object.keys(a.quizzes).map(nomeQuiz).join(', ')) + '">' + resumoQuiz(a) + '</td><td>' + feitasDe(a).length + '</td><td>' + a.prints.length + '</td><td>' + fmt(a.ultima) + '</td></tr>';
+    }).join('') || '<tr><td colspan="10">Nenhum resultado ainda.</td></tr>';
     document.querySelectorAll('[data-av]').forEach(function (el) { var a = l[+el.getAttribute('data-av')]; API.avatar(el, a.nome, a.avatar); });
     document.querySelectorAll('.lin').forEach(function (tr) { tr.addEventListener('click', function () { detalhe(+tr.getAttribute('data-i')); }); }); $('det').hidden = true;
   }
   function detalhe(i) {
     var a = window._l[i], fe = feitasDe(a).map(function (c) { return ativs.filter(function (x) { return x.id === c.atividade_id; })[0]; }).filter(Boolean);
-    var h = '<h3>' + esc(a.nome) + ' • ' + esc(a.turma) + '</h3><p>' + esc(a.email) + '<br>Montagem 1: <b>' + pg(a, 'ex1') + '</b> • Montagem 2: <b>' + pg(a, 'ex2') + '</b>' + '</p>';
+    var h = '<h3>' + esc(a.nome) + ' • ' + esc(a.turma) + '</h3><p>' + esc(a.email) + '<br>Montagem 1: <b>' + pg(a, 'ex1') + '</b> • Montagem 2: <b>' + pg(a, 'ex2') + '</b> • Montagem 3: <b>' + pg(a, 'ex3') + '</b> • Montagem 4: <b>' + pg(a, 'ex4') + '</b>' + '</p>';
     var qk = Object.keys(a.quizzes); if (qk.length) h += '<h4 style="margin-top:14px">Quizzes</h4><ul>' + qk.map(function (k) { var q = a.quizzes[k]; return '<li>' + esc(nomeQuiz(k)) + ': <b>' + q.ult + '/' + q.total + '</b>' + (q.vezes > 1 ? ' • ' + q.vezes + ' tentativas, melhor ' + q.melhor : '') + '</li>'; }).join('') + '</ul>';
     h += '<h4 style="margin-top:14px">Atividades marcadas como feitas por ele(a)</h4>' + (fe.length ? '<ul>' + fe.map(function (x) { return '<li>' + esc(x.titulo) + '</li>'; }).join('') + '</ul>' : '<p>Nenhuma ainda.</p>');
     if (a.prints.length) h += '<h4>Prints</h4><div class="gal" id="gal"></div>';
@@ -92,8 +92,8 @@
   }
   $('csv').addEventListener('click', function () {
     var g = agrupa(), refs = {}; g.forEach(function (a) { Object.keys(a.quizzes).forEach(function (k) { refs[k] = 1; }); }); refs = Object.keys(refs);
-    var L = [['Nome', 'E-mail', 'Turma', 'Montagem 1 (passos)', 'Montagem 2 (passos)'].concat(refs.map(function (k) { return nomeQuiz(k) + ' (acertos)'; })).concat(['Atividades feitas', 'Prints', 'Ultima atividade'])];
-    g.forEach(function (a) { L.push([a.nome, a.email, a.turma, pg(a, 'ex1'), pg(a, 'ex2')].concat(refs.map(function (k) { var q = a.quizzes[k]; return q ? q.ult + '/' + q.total : ''; })).concat([feitasDe(a).length, a.prints.length, fmt(a.ultima)])); });
+    var L = [['Nome', 'E-mail', 'Turma', 'Montagem 1 (passos)', 'Montagem 2 (passos)', 'Montagem 3 (passos)', 'Montagem 4 (passos)'].concat(refs.map(function (k) { return nomeQuiz(k) + ' (acertos)'; })).concat(['Atividades feitas', 'Prints', 'Ultima atividade'])];
+    g.forEach(function (a) { L.push([a.nome, a.email, a.turma, pg(a, 'ex1'), pg(a, 'ex2'), pg(a, 'ex3'), pg(a, 'ex4')].concat(refs.map(function (k) { var q = a.quizzes[k]; return q ? q.ult + '/' + q.total : ''; })).concat([feitasDe(a).length, a.prints.length, fmt(a.ultima)])); });
     var csv = '﻿' + L.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
     var b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'resultados.csv'; a.click(); URL.revokeObjectURL(u);
   });

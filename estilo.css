@@ -237,3 +237,10 @@ table.mat th,table.mat td{text-align:center;padding:6px 8px;font-size:13px}table
 .qz-p h4 .sp{flex:1}.qz-op{display:flex;align-items:center;gap:8px;margin-top:6px}.qz-op input[type=text]{flex:1}.qz-op input[type=radio]{width:20px;height:20px;flex:none}
 .dlg.quiz{max-width:760px;max-height:90vh;overflow:auto}.qst{display:grid;grid-template-columns:minmax(0,1fr) 140px 44px;gap:8px;align-items:center;margin:6px 0}
 .qst .tbar{height:10px}.qst b{text-align:right}
+/* montagens com rascunho (etapa 1) e passo a passo revelado (etapa 2) */
+.fone.rasc{width:300px;max-width:100%}.fone.rasc svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.12))}
+.chip.etapa{background:var(--orbg);color:var(--or)}.chip.etapa.e2{background:var(--pbg);color:var(--p)}
+.sem{background:var(--blbg);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:14.5px}
+h3.req-t{font-size:16px;margin:16px 0 6px;color:var(--navy)}ul.req{margin:0;padding-left:22px}ul.req li{margin-bottom:4px}ul.req.fz li::marker{content:'⚡ '}
+.livre{background:var(--vibg);border-left:4px solid var(--vi);border-radius:10px;padding:10px 14px;margin:16px 0 4px;font-size:14.5px}
+.revela{margin-top:20px;border:2px dashed var(--ln);border-radius:14px;padding:14px 16px;text-align:center}.revela p{margin:0 0 10px}
